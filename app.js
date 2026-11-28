@@ -1828,7 +1828,7 @@ function szfProfileStats(c,badges){
  const fmt=n=>n.toLocaleString('tr-TR',{maximumFractionDigits:2});
  const items=[['Maç','n'],['Gol','g',1],['Asist','a',1],['Galibiyet','w'],['Beraberlik','b'],['Mağlubiyet','l'],['Galibiyet %','pct',1],['Maçın Adamı','mvp'],['Gol katkısı','total',1],['Maç başı gol','gpg',1],['Maç başı asist','apg',1],['Maç başı gol katkısı','tpg',1]];
  v.mvp=badges.find(b=>b.name==='Maçın Adamı')?.value||0;
- return '<section class="szf-streaks"><h3>📊 Oyuncu İstatistikleri</h3><div class="szf-streak-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+items.map(([label,key,rank])=>'<div style="min-width:0;text-align:center;padding:10px 4px"><small style="display:block;white-space:normal">'+label+'</small><strong style="display:block">'+(key==='pct'?'%':'')+fmt(v[key])+'</strong>'+(rank&&v.n?'<small style="display:block;color:#a9e68b">'+(1+all.filter(p=>p[key]>v[key]).length)+'. sırada</small>':'')+'</div>').join('')+'</div></section>';
+ return '<section class="szf-streaks"><h3>📊 Oyuncu İstatistikleri</h3><div class="szf-streak-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+items.filter(([,key])=>c.position!=='KL'||['n','w','b','l','pct','mvp'].includes(key)).map(([label,key,rank])=>'<div style="min-width:0;text-align:center;padding:10px 4px"><small style="display:block;white-space:normal">'+label+'</small><strong style="display:block">'+(key==='pct'?'%':'')+fmt(v[key])+'</strong>'+(rank&&v.n?'<small style="display:block;color:#a9e68b">'+(1+all.filter(p=>p[key]>v[key]).length)+'. sırada</small>':'')+'</div>').join('')+'</div></section>';
 }
 
 function detail(c){

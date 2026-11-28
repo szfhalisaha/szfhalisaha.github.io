@@ -1248,6 +1248,7 @@ function szfPreviewPaper(match){
  // Yorumlar gerçek kişilere ait alıntı değil, karakterlerinden esinlenen kurgulardır.
  const writerComment=(writer,p,i)=>{
   const n=p?name(p):'Bu takım';
+  if(writer==='Serdar Ali Çekirdekler'&&/^Engin/i.test(n)&&new Date(match.match_date).getTime()>=Date.parse('2026-11-29T00:00:00+03:00')&&new Date(match.match_date).getTime()<Date.parse('2026-12-02T00:00:00+03:00'))return 'Abi, Engin Ç. et mi balık mı, hâlâ çözemedim. Hücumcu mu, savunmacı mı? Bir ağırlığını koy kardeşim! Ben sinameki topçu sevmem. Sahaya çıkıyorsan oyuna damganı vuracaksın. Bu kadar basit.';
   const advantage=complete?(chance>=55?'Kırmızı takım':'Beyaz takım'):'iki takım';
   const voices={
    'Ahmet Çakmaz':[`Bakın, ${n} için istatistikleri açtım. Ama sahada sorumluluk almayacaksa orta sahaya trafik dubası koyun, aynı işi görür!`,`Şimdi soruyorum: ${n} bu maçta oyuna ağırlığını koyacak mı? Yoksa takımın motoru çalışırken el freni çekili mi kalacak?`,`Ben burada çok net konuşuyorum. ${n} topu ayağına aldığında karar vermekte gecikirse rakip savunma çay demleyip geri gelir!`,`Kardeşim, ${n} sahada fark yaratacaksa yaratsın. Futbol sahası vitrin değil, kimse manken seyretmeye gelmiyor!`,`Şu maçta ${n} doğru zamanda doğru yerde olmazsa bütün taktik planı delik şemsiyeye döner. Yağmur başlayınca anlarsınız!`],

@@ -1220,9 +1220,8 @@ function szfPreviewPaper(match){
  if(losing.length)candidates.push({players:[losing[0]],kind:'loss'});
  if(goalRecord)candidates.push({players:[],kind:'goal'});
  const selected=isRequestedEdition&&requestedPair.length===2?{players:requestedPair,kind:'win'}:candidates[Math.max(0,editionIndex)%Math.max(1,candidates.length)];
- if(selected?.kind==='win'){const g=selected.players;recordNotes.push(g.map(name).join(' ve ')+' '+g[0].st.current+' maçlık galibiyet serisini '+(g[0].st.current+1)+' maça çıkarabilecek mi?');}
- if(selected?.kind==='loss')recordNotes.push(name(selected.players[0])+' '+selected.players[0].loss+' maçlık yenilgi serisini bitirebilecek mi?');
- if(selected?.kind==='goal')recordNotes.push('Tek maçta '+goalRecord+' golle rekoru elinde tutan '+goalHolders.join(', ')+" bu hafta geçilebilecek mi?");
+ const addStat=c=>{if(!c)return;if(c.kind==='win'){const g=c.players;recordNotes.push(g.map(name).join(' ve ')+' '+g[0].st.current+' maçlık galibiyet serisini '+(g[0].st.current+1)+' maça çıkarabilecek mi?');}if(c.kind==='loss')recordNotes.push(name(c.players[0])+' '+c.players[0].loss+' maçlık yenilgi serisini bitirebilecek mi?');if(c.kind==='goal')recordNotes.push('Tek maçta '+goalRecord+' golle rekoru elinde tutan '+goalHolders.join(', ')+" bu hafta geçilebilecek mi?");};
+ addStat(selected);
  const returning=roster.filter(p=>p.id).map(p=>{
   const played=new Set(playerMatchEntries(p.id).map(e=>String(e.match_id)));
   const past=leagueMatches.filter(m=>m.status==='completed'&&new Date(m.match_date)<new Date(match.match_date)).sort((a,b)=>new Date(a.match_date)-new Date(b.match_date));
@@ -1231,6 +1230,10 @@ function szfPreviewPaper(match){
  }).filter(p=>p.absence>=2).sort((a,b)=>b.absence-a.absence);
  for(const absence of [...new Set(returning.map(p=>p.absence))]){const group=returning.filter(p=>p.absence===absence).map(name);const names=group.length>1?group.slice(0,-1).join(', ')+' ve '+group[group.length-1]:group[0];recordNotes.push(names+' '+absence+' maçlık aranın ardından sahalara dönüyor.');}
  const statsNames=new Set([...(selected?.kind==='goal'?goalHolders:[]),...(selected?.players||[]).map(name),...returning.map(name)].map(n=>n.toLocaleLowerCase('tr-TR')));
+ recordNotes.splice(3);
+ for(const c of candidates){if(recordNotes.length>=3)break;if(c.kind===selected?.kind&&c.players.map(name).join()===selected.players.map(name).join())continue;const names=c.kind==='goal'?goalHolders:c.players.map(name);if(names.some(n=>statsNames.has(n.toLocaleLowerCase('tr-TR'))))continue;addStat(c);names.forEach(n=>statsNames.add(n.toLocaleLowerCase('tr-TR')));}
+ if(recordNotes.length<3){const total=leagueMatches.filter(m=>m.status==='completed').length;recordNotes.push('Bugüne kadar '+total+' maç tamamlandı.');}
+ if(recordNotes.length<3)recordNotes.push('Bu hafta kadroda '+roster.length+' oyuncu bulunuyor.');
  const stars=[...roster].filter(p=>!statsNames.has(name(p).toLocaleLowerCase('tr-TR'))).sort((a,b)=>b.rating-a.rating).slice(0,3);
  const taunts=['“Bu hafta rakibe topu ancak maçtan sonra veririz!”','“Onlar plan yapadursun, biz golleri sayarız!”','“Maçtan sonra bahane değil skor konuşulsun!”','“Sahada görüşürüz, gazeteye değil tabelaya bakın!”'];
  const columnists=szfSportsWriters;

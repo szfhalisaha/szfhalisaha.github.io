@@ -1229,7 +1229,7 @@ function szfPreviewPaper(match){
   let last=-1;past.forEach((m,i)=>{if(played.has(String(m.id)))last=i});
   return {...p,absence:last<0?0:past.length-1-last};
  }).filter(p=>p.absence>=2).sort((a,b)=>b.absence-a.absence);
- for(const comeback of returning)recordNotes.push(name(comeback)+' '+comeback.absence+' maçlık aranın ardından sahalara dönüyor.');
+ for(const absence of [...new Set(returning.map(p=>p.absence))]){const group=returning.filter(p=>p.absence===absence).map(name);const names=group.length>1?group.slice(0,-1).join(', ')+' ve '+group[group.length-1]:group[0];recordNotes.push(names+' '+absence+' maçlık aranın ardından sahalara dönüyor.');}
  const statsNames=new Set([...(selected?.kind==='goal'?goalHolders:[]),...(selected?.players||[]).map(name),...returning.map(name)].map(n=>n.toLocaleLowerCase('tr-TR')));
  const stars=[...roster].filter(p=>!statsNames.has(name(p).toLocaleLowerCase('tr-TR'))).sort((a,b)=>b.rating-a.rating).slice(0,3);
  const taunts=['“Bu hafta rakibe topu ancak maçtan sonra veririz!”','“Onlar plan yapadursun, biz golleri sayarız!”','“Maçtan sonra bahane değil skor konuşulsun!”','“Sahada görüşürüz, gazeteye değil tabelaya bakın!”'];

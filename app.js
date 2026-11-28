@@ -1209,18 +1209,26 @@ function szfPreviewPaper(match){
  const goalRecord=all[0]?.goals||0;
  const goalHolders=all.filter(p=>goalRecord&&p.goals===goalRecord).map(name);
  const recordNotes=[];
- if(goalRecord)recordNotes.push('Tek maçta '+goalRecord+' golle rekoru elinde tutan '+goalHolders.join(', ')+"'i bu hafta kim zorlayacak?");
- const winning=roster.map(p=>({...p,st:streak(p)})).filter(p=>p.st.current>=2).sort((a,b)=>b.st.current-a.st.current);
- if(winning.length)recordNotes.push(name(winning[0])+' '+winning[0].st.current+' maçlık galibiyet serisiyle geliyor; seri devam edecek mi?');
+ const editionIndex=[...leagueMatches].sort((a,b)=>new Date(a.match_date)-new Date(b.match_date)||String(a.id).localeCompare(String(b.id))).findIndex(m=>String(m.id)===String(match.id));
+ const winning=roster.map(p=>({...p,st:streak(p)})).filter(p=>p.st.current>=2).sort((a,b)=>a.st.current-b.st.current||name(a).localeCompare(name(b),'tr'));
  const losing=roster.map(p=>({...p,loss:lossStreak(p)})).filter(p=>p.loss>=2).sort((a,b)=>b.loss-a.loss);
- if(losing.length)recordNotes.push(name(losing[0])+' '+losing[0].loss+' maçtır galibiyete hasret; kötü gidişatı bitirebilecek mi?');
- if(!recordNotes.length)recordNotes.push('Henüz öne çıkan bir seri veya gol rekoru yok; yeni hikâyeyi bu maç yazabilir.');
+ const nextEdition=[...leagueMatches].filter(m=>m.status==='open'&&new Date(m.match_date)>new Date()).sort((a,b)=>new Date(a.match_date)-new Date(b.match_date))[0];
+ const requestedPair=winning.filter(p=>p.st.current===2&&/^(Deniz|Ozan)(\s|$)/i.test(name(p)));
+ const isRequestedEdition=String(match.id)===String(nextEdition?.id)&&String(match.match_date).slice(0,10)==='2026-11-30';
+ const groups=[...new Set(winning.map(p=>p.st.current))].map(n=>winning.filter(p=>p.st.current===n));
+ const candidates=groups.map(g=>({players:g,kind:'win'}));
+ if(losing.length)candidates.push({players:[losing[0]],kind:'loss'});
+ if(goalRecord)candidates.push({players:[],kind:'goal'});
+ const selected=isRequestedEdition&&requestedPair.length===2?{players:requestedPair,kind:'win'}:candidates[Math.max(0,editionIndex)%Math.max(1,candidates.length)];
+ if(selected?.kind==='win'){const g=selected.players;recordNotes.push(g.map(name).join(' ve ')+' '+g[0].st.current+' maçlık galibiyet serisini '+(g[0].st.current+1)+' maça çıkarabilecek mi?');}
+ if(selected?.kind==='loss')recordNotes.push(name(selected.players[0])+' '+selected.players[0].loss+' maçlık yenilgi serisini bitirebilecek mi?');
+ if(selected?.kind==='goal')recordNotes.push('Tek maçta '+goalRecord+' golle rekoru elinde tutan '+goalHolders.join(', ')+" bu hafta geçilebilecek mi?");
  const taunts=['“Bu hafta rakibe topu ancak maçtan sonra veririz!”','“Onlar plan yapadursun, biz golleri sayarız!”','“Maçtan sonra bahane değil skor konuşulsun!”','“Sahada görüşürüz, gazeteye değil tabelaya bakın!”'];
  const columnists=szfSportsWriters;
  const index=new Date(match.match_date).getDate()%10;
  const writerNames=szfRotatingWriters(match,columnists)||[columnists[index],columnists[(index+3)%10],columnists[(index+7)%10]];
  // Rekor haberinde geçen oyuncuları köşe yazılarında tekrar etmeyelim.
- const mentioned=new Set([...goalHolders,...winning.slice(0,1).map(name),...losing.slice(0,1).map(name),...stars.map(name)].map(n=>n.toLocaleLowerCase('tr-TR')));
+ const mentioned=new Set([...(selected?.kind==='goal'?goalHolders:[]),...(selected?.players||[]).map(name),...stars.map(name)].map(n=>n.toLocaleLowerCase('tr-TR')));
  const eligible=roster.filter(p=>!mentioned.has(name(p).toLocaleLowerCase('tr-TR')));
  const seed=new Date(match.match_date).getDate();
  const subjects=[...eligible.slice(seed%Math.max(eligible.length,1)),...eligible.slice(0,seed%Math.max(eligible.length,1))].slice(0,3);
@@ -1242,7 +1250,10 @@ function szfPreviewPaper(match){
    'Sinan Yengin':[`Ben ${n} konusunda iddialıyım! Bu maçta bir şey yapacaksa şimdi yapsın; sonra konuşmanın anlamı yok!`,`Bana masal anlatmayın! ${n} bugün sorumluluk alacak, almazsa eleştiriyi de duyacak!`]
   };
   const pool=voices[writer]||[szfRefereeWriters.includes(writer)?szfExtraWriterVoices[writer]?.[0]:`${n}: ${szfExtraWriterVoices[writer]?.[0]||""}`];
-  return pool[(seed+i)%pool.length];
+  const st=streak(p), recent=st.results.slice(-5), wins=recent.filter(x=>x.outcome==='G').length;
+  const facts=p&&recent.length?[`${n}, son ${recent.length} maçında ${wins} galibiyet aldı.`,`${n} için son maçların sonuçları ${recent.map(x=>x.outcome).join('–')} şeklinde.`,`${n} kadroda ${rating} puanla yer alıyor.`]:[`Bu karşılaşmada kadro dengesi önemli.`];
+  const turn=Math.max(0,editionIndex)+i;
+  return facts[turn%facts.length]+' '+pool[turn%pool.length];
  };
  const writers=writerNames.map((w,i)=>[w,writerComment(w,subjects[i]||null,i)]);
  // Kuliste, rekor/kilit/yazar bölümlerinde adı geçmeyen futbolcuları konuştur.
@@ -1282,7 +1293,7 @@ function szfPreviewPaper(match){
  const starBody=stars.length?stars.map((p,i)=>'<p><strong>'+esc(name(p))+'</strong> — '+esc(starText(p,i))+'</p>').join(''):'<p>Kadro netleşince öne çıkan oyuncular belirlenecek.</p>';
  const oddsBody=complete?'<div class="szf-preview-odds"><b>🔴 %'+chance+'</b><b>⚪ %'+(100-chance)+'</b></div><div class="szf-preview-bar"><span style="width:'+chance+'%"></span></div><small>Oyuncu puanları ve son 5 maç formuna göre tahmin.</small>':'<p>Takımlar kesinleşince yüzdeler burada görünecek.</p>';
  const writerBody=writers.map(w=>'<p><strong>'+esc(w[0])+'</strong>: “'+esc(w[1])+'”</p>').join('');
- return '<article class="szf-news-paper szf-preview-edition"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc(matchDateText(match.match_date))+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-slogan">SAHANIN NABZI · TAKIMLARIN GÜNDEMİ</div><div class="szf-news-strip">MAÇ ÖNÜ ÖZEL SAYISI</div><h1>'+esc(headline)+'</h1><p class="szf-news-deck">Haftanın karşılaşması yaklaşırken gözler oyuncuların formuna, rekorlara ve kulislerdeki atışmalara çevrildi.</p><div class="szf-news-columns">'+newsSection('⭐ KİLİT OYUNCULAR',starBody)+newsSection('📊 KAZANMA OLASILIĞI',oddsBody)+'</div><div class="szf-news-columns">'+newsSection('🚨 REKOR ALARMI',recordNotes.map(note=>'<p>'+esc(note)+'</p>').join(''))+newsSection('🤫 KULİS',gossip)+'</div><section class="szf-news-third">'+newsSection('✍️ KÖŞE YAZARLARI',writerBody)+'</section><div class="szf-news-bottom"><strong>MAÇ ÖNCESİ</strong><span>Son sözü sahadaki mücadele söyleyecek!</span></div><footer>SZF SPOR · MAÇ ÖNÜ ÖZEL SAYISI · İSTATİSTİKLER: RESMÎ MAÇ KAYITLARI</footer></article>';
+ return '<article class="szf-news-paper szf-preview-edition"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc(matchDateText(match.match_date))+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-slogan">SAHANIN NABZI · TAKIMLARIN GÜNDEMİ</div><div class="szf-news-strip">MAÇ ÖNÜ ÖZEL SAYISI</div><h1>'+esc(headline)+'</h1><p class="szf-news-deck">Haftanın karşılaşması yaklaşırken gözler oyuncuların formuna, rekorlara ve kulislerdeki atışmalara çevrildi.</p><div class="szf-news-columns">'+newsSection('⭐ KİLİT OYUNCULAR',starBody)+newsSection('📊 KAZANMA OLASILIĞI',oddsBody)+'</div><div class="szf-news-columns">'+(recordNotes.length?newsSection('🚨 REKOR ALARMI',recordNotes.map(note=>'<p>'+esc(note)+'</p>').join('')):'')+newsSection('🤫 KULİS',gossip)+'</div><section class="szf-news-third">'+newsSection('✍️ KÖŞE YAZARLARI',writerBody)+'</section><div class="szf-news-bottom"><strong>MAÇ ÖNCESİ</strong><span>Son sözü sahadaki mücadele söyleyecek!</span></div><footer>SZF SPOR · MAÇ ÖNÜ ÖZEL SAYISI · İSTATİSTİKLER: RESMÎ MAÇ KAYITLARI</footer></article>';
 }
 /* v260 — Maç önü gazetesi, başka cihazda değiştirilen kadroyu da izler.
    Tamamlanmış maçların gazete arşivine müdahale edilmez. */

@@ -1223,6 +1223,14 @@ function szfPreviewPaper(match){
  if(selected?.kind==='win'){const g=selected.players;recordNotes.push(g.map(name).join(' ve ')+' '+g[0].st.current+' maçlık galibiyet serisini '+(g[0].st.current+1)+' maça çıkarabilecek mi?');}
  if(selected?.kind==='loss')recordNotes.push(name(selected.players[0])+' '+selected.players[0].loss+' maçlık yenilgi serisini bitirebilecek mi?');
  if(selected?.kind==='goal')recordNotes.push('Tek maçta '+goalRecord+' golle rekoru elinde tutan '+goalHolders.join(', ')+" bu hafta geçilebilecek mi?");
+ const returning=roster.filter(p=>p.id).map(p=>{
+  const played=new Set(playerMatchEntries(p.id).map(e=>String(e.match_id)));
+  const past=leagueMatches.filter(m=>m.status==='completed'&&new Date(m.match_date)<new Date(match.match_date)).sort((a,b)=>new Date(a.match_date)-new Date(b.match_date));
+  let last=-1;past.forEach((m,i)=>{if(played.has(String(m.id)))last=i});
+  return {...p,absence:last<0?0:past.length-1-last};
+ }).filter(p=>p.absence>=2).sort((a,b)=>b.absence-a.absence);
+ const comeback=returning.find(p=>/^Erol(\s|$)/i.test(name(p)))||returning[0];
+ if(comeback)recordNotes.push(name(comeback)+' '+comeback.absence+' maçlık aranın ardından sahalara dönüyor.');
  const taunts=['“Bu hafta rakibe topu ancak maçtan sonra veririz!”','“Onlar plan yapadursun, biz golleri sayarız!”','“Maçtan sonra bahane değil skor konuşulsun!”','“Sahada görüşürüz, gazeteye değil tabelaya bakın!”'];
  const columnists=szfSportsWriters;
  const index=new Date(match.match_date).getDate()%10;
@@ -1293,7 +1301,7 @@ function szfPreviewPaper(match){
  const starBody=stars.length?stars.map((p,i)=>'<p><strong>'+esc(name(p))+'</strong> — '+esc(starText(p,i))+'</p>').join(''):'<p>Kadro netleşince öne çıkan oyuncular belirlenecek.</p>';
  const oddsBody=complete?'<div class="szf-preview-odds"><b>🔴 %'+chance+'</b><b>⚪ %'+(100-chance)+'</b></div><div class="szf-preview-bar"><span style="width:'+chance+'%"></span></div><small>Oyuncu puanları ve son 5 maç formuna göre tahmin.</small>':'<p>Takımlar kesinleşince yüzdeler burada görünecek.</p>';
  const writerBody=writers.map(w=>'<p><strong>'+esc(w[0])+'</strong>: “'+esc(w[1])+'”</p>').join('');
- return '<article class="szf-news-paper szf-preview-edition"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc(matchDateText(match.match_date))+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-slogan">SAHANIN NABZI · TAKIMLARIN GÜNDEMİ</div><div class="szf-news-strip">MAÇ ÖNÜ ÖZEL SAYISI</div><h1>'+esc(headline)+'</h1><p class="szf-news-deck">Haftanın karşılaşması yaklaşırken gözler oyuncuların formuna, rekorlara ve kulislerdeki atışmalara çevrildi.</p><div class="szf-news-columns">'+newsSection('⭐ KİLİT OYUNCULAR',starBody)+newsSection('📊 KAZANMA OLASILIĞI',oddsBody)+'</div><div class="szf-news-columns">'+(recordNotes.length?newsSection('🚨 REKOR ALARMI',recordNotes.map(note=>'<p>'+esc(note)+'</p>').join('')):'')+newsSection('🤫 KULİS',gossip)+'</div><section class="szf-news-third">'+newsSection('✍️ KÖŞE YAZARLARI',writerBody)+'</section><div class="szf-news-bottom"><strong>MAÇ ÖNCESİ</strong><span>Son sözü sahadaki mücadele söyleyecek!</span></div><footer>SZF SPOR · MAÇ ÖNÜ ÖZEL SAYISI · İSTATİSTİKLER: RESMÎ MAÇ KAYITLARI</footer></article>';
+ return '<article class="szf-news-paper szf-preview-edition"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc(matchDateText(match.match_date))+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-slogan">SAHANIN NABZI · TAKIMLARIN GÜNDEMİ</div><div class="szf-news-strip">MAÇ ÖNÜ ÖZEL SAYISI</div><h1>'+esc(headline)+'</h1><p class="szf-news-deck">Haftanın karşılaşması yaklaşırken gözler oyuncuların formuna, rekorlara ve kulislerdeki atışmalara çevrildi.</p><div class="szf-news-columns">'+newsSection('⭐ KİLİT OYUNCULAR',starBody)+newsSection('📊 KAZANMA OLASILIĞI',oddsBody)+'</div><div class="szf-news-columns">'+(recordNotes.length?newsSection('📈 İSTATİSTİK GÜNDEMİ',recordNotes.map(note=>'<p>'+esc(note)+'</p>').join('')):'')+newsSection('🤫 KULİS',gossip)+'</div><section class="szf-news-third">'+newsSection('✍️ KÖŞE YAZARLARI',writerBody)+'</section><div class="szf-news-bottom"><strong>MAÇ ÖNCESİ</strong><span>Son sözü sahadaki mücadele söyleyecek!</span></div><footer>SZF SPOR · MAÇ ÖNÜ ÖZEL SAYISI · İSTATİSTİKLER: RESMÎ MAÇ KAYITLARI</footer></article>';
 }
 /* v260 — Maç önü gazetesi, başka cihazda değiştirilen kadroyu da izler.
    Tamamlanmış maçların gazete arşivine müdahale edilmez. */

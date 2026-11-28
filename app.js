@@ -1247,7 +1247,7 @@ function szfPreviewPaper(match){
   const n=p?name(p):'Bu takım';
   const advantage=complete?(chance>=55?'Kırmızı takım':'Beyaz takım'):'iki takım';
   const voices={
-   'Ahmet Çakmaz':[`${n} için istatistikleri açtım. Rakamlar bir şey söylüyor ama maç başka bir şey anlatabilir; veriyle sahayı karıştırmayalım.`,`${n} konusunda algı değil performans konuşalım. Pozisyon pozisyon bakınca asıl hikâye ortaya çıkıyor.`],
+   'Ahmet Çakmaz':[`Bakın, ${n} için istatistikleri açtım. Ama sahada sorumluluk almayacaksa orta sahaya trafik dubası koyun, aynı işi görür!`,`Şimdi soruyorum: ${n} bu maçta oyuna ağırlığını koyacak mı? Yoksa takımın motoru çalışırken el freni çekili mi kalacak?`,`Ben burada çok net konuşuyorum. ${n} topu ayağına aldığında karar vermekte gecikirse rakip savunma çay demleyip geri gelir!`,`Kardeşim, ${n} sahada fark yaratacaksa yaratsın. Futbol sahası vitrin değil, kimse manken seyretmeye gelmiyor!`,`Şu maçta ${n} doğru zamanda doğru yerde olmazsa bütün taktik planı delik şemsiyeye döner. Yağmur başlayınca anlarsınız!`],
    'Uğur Karayollukçu':[`${n} için beklenti büyük. Ama bu iş isimle olmuyor arkadaşlar; sahada karşılığını göreceğiz.`,`Bakın, ${n} bugün sorumluluk almazsa maçtan sonra çok konuşulur. Bunu bir kenara yazın.`],
    'Rıdvan Dilim':[`${n} doğru yerde doğru pası verirse rakibin bütün savunma dengesi bozulur. Futbol bazen bu kadar basit.`,`Şimdi ${n} üzerinden düşünelim: Topu kazandığı an ilk tercihi doğru yaparsa takımını rahatlatır.`],
    'Erman Torpiloğlu':[`Yahu ${n}, sahaya çıkınca topa mı bakacak, rakibe mi? Kardeşim, halı saha burası; ayakta kalan kazanır!`,`Bak şimdi, ${n} bugün koşmazsa takım arkadaşları onu sırtında mı taşıyacak? Böyle iş olmaz arkadaş!`],

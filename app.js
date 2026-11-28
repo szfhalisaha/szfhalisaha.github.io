@@ -1262,6 +1262,7 @@ function szfPreviewPaper(match){
   const st=streak(p), recent=st.results.slice(-5), wins=recent.filter(x=>x.outcome==='G').length;
   const facts=p&&recent.length?[`${n}, son ${recent.length} maçında ${wins} galibiyet aldı.`,`${n} son maçında ${recent[recent.length-1].outcome==='G'?'kazanan taraftaydı':recent[recent.length-1].outcome==='M'?'mağlup oldu':'berabere kaldı'}.`,`${n} sahada yaptıklarıyla daha fazla takdiri hak ediyor.`]:[`Bu karşılaşmada kadro dengesi önemli.`];
   const turn=Math.max(0,editionIndex)+i;
+  if(writer==='Ahmet Çakmaz'&&/^Bedirhan(\s|$)/i.test(n)&&String(match.match_date).slice(0,10)==='2026-11-30')return facts[turn%facts.length]+' Bakın, buradan ilan ediyorum: Bedirhan bu hafta kazansın, ben bikini giyeceğim!';
   return facts[turn%facts.length]+' '+pool[turn%pool.length];
  };
  const writers=writerNames.map((w,i)=>[w,writerComment(w,subjects[i]||null,i)]);

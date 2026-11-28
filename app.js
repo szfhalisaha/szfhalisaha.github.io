@@ -1242,7 +1242,7 @@ function szfPreviewPaper(match){
  // Her parodi yorumcunun ayrı söz dağarcığı ve bakış açısı var.
  // Yorumlar gerçek kişilere ait alıntı değil, karakterlerinden esinlenen kurgulardır.
  const writerComment=(writer,p,i)=>{
-  const n=p?name(p):'Bu takım',rating=p?Number(p.rating):0;
+  const n=p?name(p):'Bu takım';
   const advantage=complete?(chance>=55?'Kırmızı takım':'Beyaz takım'):'iki takım';
   const voices={
    'Ahmet Çakmaz':[`${n} için istatistikleri açtım. Rakamlar bir şey söylüyor ama maç başka bir şey anlatabilir; veriyle sahayı karıştırmayalım.`,`${n} konusunda algı değil performans konuşalım. Pozisyon pozisyon bakınca asıl hikâye ortaya çıkıyor.`],
@@ -1258,7 +1258,7 @@ function szfPreviewPaper(match){
   };
   const pool=voices[writer]||[szfRefereeWriters.includes(writer)?szfExtraWriterVoices[writer]?.[0]:`${n}: ${szfExtraWriterVoices[writer]?.[0]||""}`];
   const st=streak(p), recent=st.results.slice(-5), wins=recent.filter(x=>x.outcome==='G').length;
-  const facts=p&&recent.length?[`${n}, son ${recent.length} maçında ${wins} galibiyet aldı.`,`${n} için son maçların sonuçları ${recent.map(x=>x.outcome).join('–')} şeklinde.`,`${n} kadroda ${rating} puanla yer alıyor.`]:[`Bu karşılaşmada kadro dengesi önemli.`];
+  const facts=p&&recent.length?[`${n}, son ${recent.length} maçında ${wins} galibiyet aldı.`,`${n} için son maçların sonuçları ${recent.map(x=>x.outcome).join('–')} şeklinde.`,`${n} sahada yaptıklarıyla daha fazla takdiri hak ediyor.`]:[`Bu karşılaşmada kadro dengesi önemli.`];
   const turn=Math.max(0,editionIndex)+i;
   return facts[turn%facts.length]+' '+pool[turn%pool.length];
  };

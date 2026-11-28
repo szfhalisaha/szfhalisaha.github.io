@@ -1822,13 +1822,16 @@ function szfProfileStats(c,badges){
   const w=playerWinStats(p.id), results=playerStreakData(p.id).results;
   const sum=k=>Array.from(playerEventCountsByMatch(p.id,k).values()).reduce((a,b)=>a+b,0);
   const g=sum('goal'),a=sum('assist'),n=w.played;
-  return {id:String(p.id),n,g,a,w:w.wins,b:results.filter(x=>x.outcome==='B').length,l:results.filter(x=>x.outcome==='M').length,pct:w.pct,total:g+a,gpg:n?g/n:0,apg:n?a/n:0,tpg:n?(g+a)/n:0};
+  const entries=new Map(playerMatchEntries(p.id).map(e=>[String(e.match_id),e]));
+  const conceded=p.position==='KL'?leagueMatches.filter(m=>m.status==='completed').flatMap(m=>{const e=entries.get(String(m.id));if(!e||!['red','white'].includes(e.team_color))return [];const scores=[m.red_score,m.white_score];if(!scores.every(x=>x!==null&&x!==undefined&&x!==''&&Number.isInteger(Number(x))&&Number(x)>=0))return [];return [Number(e.team_color==='red'?m.white_score:m.red_score)];}):[];
+  const ga=conceded.reduce((a,b)=>a+b,0);
+  return {id:String(p.id),kl:p.position==='KL',scored:conceded.length,ga,gapg:conceded.length?ga/conceded.length:0,n,g,a,w:w.wins,b:results.filter(x=>x.outcome==='B').length,l:results.filter(x=>x.outcome==='M').length,pct:w.pct,total:g+a,gpg:n?g/n:0,apg:n?a/n:0,tpg:n?(g+a)/n:0};
  };
  const v=stats(c),all=currentCards().map(stats).filter(p=>p.n>0);
  const fmt=n=>n.toLocaleString('tr-TR',{maximumFractionDigits:2});
- const items=[['Maç','n'],['Gol','g',1],['Asist','a',1],['Galibiyet','w'],['Beraberlik','b'],['Mağlubiyet','l'],['Galibiyet %','pct',1],['Maçın Adamı','mvp'],['Gol katkısı','total',1],['Maç başı gol','gpg',1],['Maç başı asist','apg',1],['Maç başı gol katkısı','tpg',1]];
+ const items=[['Maç','n'],['Gol','g',1],['Asist','a',1],['Galibiyet','w'],['Beraberlik','b'],['Mağlubiyet','l'],['Galibiyet %','pct',1],['Maçın Adamı','mvp'],['Gol katkısı','total',1],['Maç başı gol','gpg',1],['Maç başı asist','apg',1],['Maç başı gol katkısı','tpg',1],['Yenen gol','ga'],['Maç başı yenen gol','gapg',2]];
  v.mvp=badges.find(b=>b.name==='Maçın Adamı')?.value||0;
- return '<section class="szf-streaks"><h3>📊 Oyuncu İstatistikleri</h3><div class="szf-streak-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+items.filter(([,key])=>c.position!=='KL'||['n','w','b','l','pct','mvp'].includes(key)).map(([label,key,rank])=>'<div style="min-width:0;text-align:center;padding:10px 4px"><small style="display:block;white-space:normal">'+label+'</small><strong style="display:block">'+(key==='pct'?'%':'')+fmt(v[key])+'</strong>'+(rank&&v.n?'<small style="display:block;color:#a9e68b">'+(1+all.filter(p=>p[key]>v[key]).length)+'. sırada</small>':'')+'</div>').join('')+'</div></section>';
+ return '<section class="szf-streaks"><h3>📊 Oyuncu İstatistikleri</h3><div class="szf-streak-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">'+items.filter(([,key])=>c.position==='KL'?['n','w','b','l','pct','mvp','ga','gapg'].includes(key):!['ga','gapg'].includes(key)).map(([label,key,rank])=>'<div style="min-width:0;text-align:center;padding:10px 4px"><small style="display:block;white-space:normal">'+label+'</small><strong style="display:block">'+(key==='pct'?'%':'')+(['ga','gapg'].includes(key)&&!v.scored?'—':fmt(v[key]))+'</strong>'+(rank&&(rank===2?v.scored:v.n)?'<small style="display:block;color:#a9e68b">'+(1+all.filter(p=>rank===2?p.kl&&p.scored&&p[key]<v[key]:p[key]>v[key]).length)+'. sırada</small>':'')+'</div>').join('')+'</div></section>';
 }
 
 function detail(c){

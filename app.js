@@ -1258,7 +1258,7 @@ function szfPreviewPaper(match){
   };
   const pool=voices[writer]||[szfRefereeWriters.includes(writer)?szfExtraWriterVoices[writer]?.[0]:`${n}: ${szfExtraWriterVoices[writer]?.[0]||""}`];
   const st=streak(p), recent=st.results.slice(-5), wins=recent.filter(x=>x.outcome==='G').length;
-  const facts=p&&recent.length?[`${n}, son ${recent.length} maçında ${wins} galibiyet aldı.`,`${n} için son maçların sonuçları ${recent.map(x=>x.outcome).join('–')} şeklinde.`,`${n} sahada yaptıklarıyla daha fazla takdiri hak ediyor.`]:[`Bu karşılaşmada kadro dengesi önemli.`];
+  const facts=p&&recent.length?[`${n}, son ${recent.length} maçında ${wins} galibiyet aldı.`,`${n} son maçında ${recent[recent.length-1].outcome==='G'?'kazanan taraftaydı':recent[recent.length-1].outcome==='M'?'mağlup oldu':'berabere kaldı'}.`,`${n} sahada yaptıklarıyla daha fazla takdiri hak ediyor.`]:[`Bu karşılaşmada kadro dengesi önemli.`];
   const turn=Math.max(0,editionIndex)+i;
   return facts[turn%facts.length]+' '+pool[turn%pool.length];
  };

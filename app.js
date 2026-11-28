@@ -1194,7 +1194,7 @@ function szfPreviewPaper(match){
  const complete=red.length===7&&white.length===7;
  const delta=complete?(avg(red)-avg(white))*.065+(form(red)-form(white))*1.4:0;
  const chance=Math.round(Math.max(15,Math.min(85,100/(1+Math.exp(-delta)))));
- const stars=[...roster].sort((a,b)=>b.rating-a.rating).slice(0,3);
+
  const name=p=>formatPersonName(p?.name||'');
  const streak=p=>p?.id?playerStreakData(p.id):{current:0,best:0,results:[]};
  const lossStreak=p=>{let n=0;for(const r of [...streak(p).results].reverse()){if(r.outcome!=='M')break;n++}return n};
@@ -1230,12 +1230,14 @@ function szfPreviewPaper(match){
   return {...p,absence:last<0?0:past.length-1-last};
  }).filter(p=>p.absence>=2).sort((a,b)=>b.absence-a.absence);
  for(const comeback of returning)recordNotes.push(name(comeback)+' '+comeback.absence+' maçlık aranın ardından sahalara dönüyor.');
+ const statsNames=new Set([...(selected?.kind==='goal'?goalHolders:[]),...(selected?.players||[]).map(name),...returning.map(name)].map(n=>n.toLocaleLowerCase('tr-TR')));
+ const stars=[...roster].filter(p=>!statsNames.has(name(p).toLocaleLowerCase('tr-TR'))).sort((a,b)=>b.rating-a.rating).slice(0,3);
  const taunts=['“Bu hafta rakibe topu ancak maçtan sonra veririz!”','“Onlar plan yapadursun, biz golleri sayarız!”','“Maçtan sonra bahane değil skor konuşulsun!”','“Sahada görüşürüz, gazeteye değil tabelaya bakın!”'];
  const columnists=szfSportsWriters;
  const index=new Date(match.match_date).getDate()%10;
  const writerNames=szfRotatingWriters(match,columnists)||[columnists[index],columnists[(index+3)%10],columnists[(index+7)%10]];
  // Rekor haberinde geçen oyuncuları köşe yazılarında tekrar etmeyelim.
- const mentioned=new Set([...(selected?.kind==='goal'?goalHolders:[]),...(selected?.players||[]).map(name),...stars.map(name)].map(n=>n.toLocaleLowerCase('tr-TR')));
+ const mentioned=new Set([...statsNames,...stars.map(p=>name(p).toLocaleLowerCase('tr-TR'))]);
  const eligible=roster.filter(p=>!mentioned.has(name(p).toLocaleLowerCase('tr-TR')));
  const seed=new Date(match.match_date).getDate();
  const subjects=[...eligible.slice(seed%Math.max(eligible.length,1)),...eligible.slice(0,seed%Math.max(eligible.length,1))].slice(0,3);

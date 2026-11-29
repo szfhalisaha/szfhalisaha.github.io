@@ -2101,12 +2101,29 @@ function assessmentPermission(target){
  return eligible.length?{mode:'match',base:vote.scores,match:eligible[0]}:{mode:'locked',base:vote.scores,match:null};
 }
 let assessmentSaving=false;
-async function saveAssessmentBeforeNavigation(nextIndex){
- if(assessmentSaving)return;
+async function saveAssessmentBeforeNavigation(nextIndex,isNext=false){
+ if(assessmentSaving||szfRatingSaveInProgress186)return;
  const form=$('v70VoteForm');
  const nextPlayerId=orderedAssessmentPlayers()[nextIndex]?.id;
- if(!form){weeklyIndex=nextIndex;render();return;}
- if(form.dataset.mode==='match'||form.dataset.mode==='locked'||form.dataset.mode==='special'){weeklyIndex=nextIndex;render();return;}
+ if(!form){if(isNext&&!window.confirm('Emin misiniz? Sıradaki oyuncuya geçilecek.'))return;weeklyIndex=nextIndex;render();return;}
+ if(form.dataset.mode==='match'){
+  const target=String(form.dataset.target), match=String(form.dataset.match);
+  const saved=myMatchRatingChanges.some(x=>String(x.target_id)===target&&String(x.match_id)===match);
+  const draft=szfDeltaDrafts185.get(szfDeltaKey185(form));
+  const changed=!!draft&&Object.values(draft).some(n=>Number(n)!==0);
+  if(saved||!changed||!isNext){if(isNext&&!window.confirm('Emin misiniz? Oy hakkınız değişmeden sıradaki oyuncuya geçilecek.'))return;weeklyIndex=nextIndex;render();return;}
+  if(ownVotesReadError){toast('Oy geçmişi okunamadı; kayıt yapılamıyor.',true);return;}
+  assessmentSaving=true;
+  try{
+   await szfPerformRatingSave186(form);
+   if(myMatchRatingChanges.some(x=>String(x.target_id)===target&&String(x.match_id)===match)){
+    weeklyIndex=Math.max(0,orderedAssessmentPlayers().findIndex(p=>String(p.id)===String(nextPlayerId)));render();
+   }
+  }finally{assessmentSaving=false;}
+  return;
+ }
+ if(isNext&&!window.confirm('Emin misiniz? Mevcut puanlar kaydedilecek veya değişiklik yoksa sıradaki oyuncuya geçilecek.'))return;
+ if(form.dataset.mode==='locked'||form.dataset.mode==='special'){weeklyIndex=nextIndex;render();return;}
  const inputs=[...form.querySelectorAll('[data-v70-score]')];
  const target=form.dataset.target;
  const existing=myVotes.find(v=>String(v.target_id)===String(target));
@@ -2121,6 +2138,7 @@ async function saveAssessmentBeforeNavigation(nextIndex){
  }
  const unchanged=original&&original.length===6&&scores.every((n,i)=>n===original[i]);
  if(unchanged){weeklyIndex=nextIndex;render();return;}
+ if(ownVotesReadError){toast('Oy geçmişi okunamadı; kayıt yapılamıyor.',true);return;}
  assessmentSaving=true;
  form.querySelectorAll('button,input').forEach(el=>el.disabled=true);
  document.querySelectorAll('[data-assess-prev],[data-assess-next]').forEach(el=>el.disabled=true);
@@ -2864,7 +2882,7 @@ function bindContent(){
 }));
  document.querySelectorAll('[data-red]').forEach(el=>el.addEventListener('change',()=>{el.checked?manualRed.add(el.dataset.red):manualRed.delete(el.dataset.red);render()}));
  document.querySelector('[data-assess-prev]')?.addEventListener('click',()=>saveAssessmentBeforeNavigation(Math.max(0,weeklyIndex-1)));
- document.querySelector('[data-assess-next]')?.addEventListener('click',()=>saveAssessmentBeforeNavigation(Math.min(weeklyIndex+1,orderedAssessmentPlayers().length-1)));
+ document.querySelector('[data-assess-next]')?.addEventListener('click',()=>saveAssessmentBeforeNavigation(Math.min(weeklyIndex+1,orderedAssessmentPlayers().length-1),true));
  // v182: delta clicks handled via a persistent delegated handler (safe across rerenders).
  document.querySelectorAll('[data-assessment-select]').forEach(el=>el.addEventListener('click',()=>{weeklyIndex=Number(el.dataset.assessmentSelect);render()}));
  document.querySelectorAll('[data-assess]').forEach(el=>el.addEventListener('click',()=>submitAssessment(el.dataset.match,el.dataset.player,el.dataset.assess,Number(el.dataset.delta))));

@@ -1077,11 +1077,13 @@ function szfLoadAlternateCapture(){
 async function szfCaptureSharePNG(element,filename,background){
  const timeout=(promise,ms,message)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))]);
  const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+ const newspaper=element.classList.contains('szf-news-paper');
+ const ratio=newspaper?Math.min( Math.max(3,1600/Math.max(1,element.scrollWidth)),Math.sqrt(15000000/Math.max(1,element.scrollWidth*element.scrollHeight))):Math.min(4,Math.max(2,Math.sqrt(22000000/Math.max(1,element.scrollWidth*element.scrollHeight))));
  let blob=null,firstError=null;
  try{
   const capture=await timeout(szfLoadPosterCapture(),7000,'İlk görsel motoru yüklenemedi');
   const canvas=await timeout(Promise.resolve().then(()=>capture(element,{
-   scale:Math.min(4,Math.max(2,Math.sqrt(22000000/Math.max(1,element.scrollWidth*element.scrollHeight)))),backgroundColor:background,useCORS:true,logging:false,
+   scale:ratio,backgroundColor:background,useCORS:true,logging:false,
    scrollX:0,scrollY:0,imageTimeout:3000
   })),12000,'İlk görsel motoru yanıt vermedi');
   blob=await timeout(new Promise(resolve=>canvas.toBlob(resolve,'image/png')),5000,'PNG dönüştürme tamamlanmadı');
@@ -1090,8 +1092,7 @@ async function szfCaptureSharePNG(element,filename,background){
   try{
    const alt=await timeout(szfLoadAlternateCapture(),7000,'İkinci görsel motoru yüklenemedi');
    blob=await timeout(alt.toBlob(element,{
-    cacheBust:false,backgroundColor:background,pixelRatio:Math.min(4,Math.max(2,Math.sqrt(22000000/Math.max(1,element.scrollWidth*element.scrollHeight)))),
-    canvasWidth:element.scrollWidth,canvasHeight:element.scrollHeight
+    cacheBust:false,backgroundColor:background,width:element.scrollWidth,height:element.scrollHeight,canvasWidth:Math.round(element.scrollWidth*ratio),canvasHeight:Math.round(element.scrollHeight*ratio),pixelRatio:1
    }),12000,'İkinci görsel motoru yanıt vermedi');
   }catch(err){
    console.error('SZF ikinci görsel motoru:',err);

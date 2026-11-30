@@ -1100,7 +1100,10 @@ async function szfCaptureSharePNG(element,filename,background){
   }
  }
  if(!blob)throw new Error('Görsel dosyası boş döndü');
- return {file:new File([blob],filename,{type:'image/png'}),url:URL.createObjectURL(blob)};
+ const header=new DataView(await blob.slice(0,24).arrayBuffer());
+ const width=header.getUint32(16),height=header.getUint32(20);
+ if(newspaper&&width<1000)throw new Error('PNG çözünürlüğü yetersiz: '+width+' × '+height+' px');
+ return {file:new File([blob],filename,{type:'image/png'}),url:URL.createObjectURL(blob),width,height};
 }
 function szfSharePNGNow(file,notice){
  if(!file)return;
@@ -1169,7 +1172,7 @@ async function szfOpenNewspaper(id){
    generated=result;
    preparing=false;
    button.disabled=false;button.textContent='📸 Kaydet / Paylaş';
-   note.textContent='Hazır. Kaydet / Paylaş düğmesine dokun; iPhone menüsünden Görseli Kaydet seç.';
+   note.textContent='PNG hazır: '+result.width+' × '+result.height+' px. Kaydet / Paylaş düğmesine dokun.';
   }catch(err){
    if(closed)return;
    console.error('SZF gazetesi görsel:',err);

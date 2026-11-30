@@ -1554,3 +1554,8 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .szf-record-match-result{display:flex;justify-content:center;align-items:center;gap:10px}.szf-record-match-result b{font-size:14px;font-weight:800;min-width:16px}.szf-record-result-G{color:#65d98b!important}.szf-record-result-M{color:#ff737b!important}.szf-record-result-B{color:#e8c36a!important}
 
 .szf-stats-body .szf-record-emblem{font-size:28px;line-height:1}
+
+/* Breaking news: stack headline and copy in newspaper editions */
+.szf-news-paper .szf-news-bottom{display:block!important;min-width:0;max-width:100%;box-sizing:border-box;}
+.szf-news-paper .szf-news-bottom>strong,.szf-news-paper .szf-news-bottom>span{display:block!important;white-space:normal!important;width:100%;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
+.szf-news-paper .szf-news-bottom>span{margin-top:8px;}

@@ -1559,3 +1559,23 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .szf-news-paper .szf-news-bottom{display:block!important;min-width:0;max-width:100%;box-sizing:border-box;}
 .szf-news-paper .szf-news-bottom>strong,.szf-news-paper .szf-news-bottom>span{display:block!important;white-space:normal!important;width:100%;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;}
 .szf-news-paper .szf-news-bottom>span{margin-top:8px;}
+
+
+/* SZF SPOR — permanent editorial typography */
+.szf-news-paper{background:#faf7ef;color:#171717;border:1px solid #b9b0a0;border-radius:0;padding:clamp(16px,4vw,32px);font-family:Georgia,'Times New Roman',serif;box-shadow:none}
+.szf-news-paper .szf-news-masthead,.szf-news-paper .szf-news-masthead span{color:#a31520}
+.szf-news-paper .szf-news-masthead{border-top:2px solid #a31520;letter-spacing:-.055em}
+.szf-news-paper .szf-news-strip{background:#a31520;line-height:1.5}
+.szf-news-paper h1{line-height:1.08;overflow-wrap:break-word}
+.szf-news-paper .szf-news-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;border-top:2px solid #222;padding-top:14px}
+.szf-news-paper .szf-news-columns>section{background:transparent;border:0;padding:0;min-width:0}
+.szf-news-paper .szf-news-columns>section+section{border-left:1px solid #b9b0a0;padding-left:18px}
+.szf-news-paper .szf-news-kicker{display:block;color:#a31520;font:900 12px/1.4 Arial,sans-serif;letter-spacing:.04em;margin:0 0 8px;white-space:normal}
+.szf-news-paper .szf-news-third{border-top:1px solid #b9b0a0;padding-top:14px;margin-top:18px}
+.szf-news-paper .szf-news-interview-grid>.szf-news-third{background:transparent;border:0;border-top:1px solid #b9b0a0;padding:12px 0}
+.szf-news-paper .szf-news-section-band{background:#222;color:#fff;padding:10px 12px;line-height:1.4}
+.szf-news-paper .szf-news-columns p,.szf-news-paper .szf-news-third p{font:15px/1.6 Georgia,serif;color:#252525;overflow-wrap:break-word}
+.szf-news-paper .szf-news-commentary strong{display:block;color:#a31520;margin-bottom:7px}
+.szf-news-paper .szf-news-bottom>strong{background:#a31520;padding:8px 10px;line-height:1.4}
+.szf-news-paper .szf-news-bottom>span{font:15px/1.6 Georgia,serif;color:#252525}
+@media(max-width:600px){.szf-news-paper .szf-news-columns,.szf-news-paper .szf-news-interview-grid{grid-template-columns:minmax(0,1fr)}.szf-news-paper .szf-news-columns>section+section{border-left:0;border-top:1px solid #b9b0a0;padding:14px 0 0}.szf-news-paper .szf-news-columns h2{font-size:21px}.szf-news-paper .szf-news-columns p{font-size:15px}}

@@ -2112,14 +2112,15 @@ async function saveAssessmentBeforeNavigation(nextIndex,isNext=false){
  if(assessmentSaving||szfRatingSaveInProgress186)return;
  const form=$('v70VoteForm');
  const nextPlayerId=orderedAssessmentPlayers()[nextIndex]?.id;
- if(!form){if(isNext&&!window.confirm('Emin misiniz? Sıradaki oyuncuya geçilecek.'))return;weeklyIndex=nextIndex;render();return;}
+ if(!form){weeklyIndex=nextIndex;render();return;}
  if(form.dataset.mode==='match'){
   const target=String(form.dataset.target), match=String(form.dataset.match);
   const saved=myMatchRatingChanges.some(x=>String(x.target_id)===target&&String(x.match_id)===match);
   const draft=szfDeltaDrafts185.get(szfDeltaKey185(form));
   const changed=!!draft&&Object.values(draft).some(n=>Number(n)!==0);
-  if(saved||!changed||!isNext){if(isNext&&!window.confirm('Emin misiniz? Oy hakkınız değişmeden sıradaki oyuncuya geçilecek.'))return;weeklyIndex=nextIndex;render();return;}
+  if(saved||!changed||!isNext){weeklyIndex=nextIndex;render();return;}
   if(ownVotesReadError){toast('Oy geçmişi okunamadı; kayıt yapılamıyor.',true);return;}
+  if(!window.confirm('Puanlarınızı güncellemek istediğinize emin misiniz?'))return;
   assessmentSaving=true;
   try{
    await szfPerformRatingSave186(form);
@@ -2129,7 +2130,6 @@ async function saveAssessmentBeforeNavigation(nextIndex,isNext=false){
   }finally{assessmentSaving=false;}
   return;
  }
- if(isNext&&!window.confirm('Emin misiniz? Mevcut puanlar kaydedilecek veya değişiklik yoksa sıradaki oyuncuya geçilecek.'))return;
  if(form.dataset.mode==='locked'||form.dataset.mode==='special'){weeklyIndex=nextIndex;render();return;}
  const inputs=[...form.querySelectorAll('[data-v70-score]')];
  const target=form.dataset.target;
@@ -2145,6 +2145,7 @@ async function saveAssessmentBeforeNavigation(nextIndex,isNext=false){
  }
  const unchanged=original&&original.length===6&&scores.every((n,i)=>n===original[i]);
  if(unchanged){weeklyIndex=nextIndex;render();return;}
+ if(isNext&&!window.confirm(original?'Puanlarınızı güncellemek istediğinize emin misiniz?':'Puanlarınızı kaydetmek istediğinize emin misiniz?'))return;
  if(ownVotesReadError){toast('Oy geçmişi okunamadı; kayıt yapılamıyor.',true);return;}
  assessmentSaving=true;
  form.querySelectorAll('button,input').forEach(el=>el.disabled=true);

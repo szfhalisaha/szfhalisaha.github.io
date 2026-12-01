@@ -986,7 +986,14 @@ function szfPostMatchColumnists(match,data){
  }).join('');
  return '<section class="szf-news-third"><div class="szf-news-kicker">✍️ MAÇ SONU · KÖŞE YAZARLARI</div>'+columns+'</section>';
 }
+let szfSavedNews=[];
+function szfSavedEdition(id,edition){return szfSavedNews.find(n=>String(n.match_id)===String(id)&&n.edition===edition&&n.published_at);}
+function szfSavedPaper(n){return '<article class="szf-news-paper"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-strip">'+(n.edition==='pre'?'MAÇ ÖNÜ ÖZEL':'MAÇ SONU ÖZEL SAYISI')+'</div><h1>'+esc(n.headline)+'</h1><p class="szf-news-deck">'+esc(n.summary)+'</p>'+String(n.body).split(/\n\s*\n/).map(s=>'<section class="szf-news-third"><p style="white-space:pre-wrap">'+esc(s)+'</p></section>').join('')+'<footer>SZF SPOR</footer></article>';}
+async function szfLoadSavedNews(){if(!db)return;try{const {data,error}=await db.from('szf_news_editions').select('*').not('published_at','is',null);if(!error)szfSavedNews=data||[];}catch(e){console.warn('Gazete kayıtları',e);}}
+setInterval(async()=>{if(!db||!user)return;const old=JSON.stringify(szfSavedNews);await szfLoadSavedNews();if(view==='home'&&old!==JSON.stringify(szfSavedNews))render();},60000);
+
 function szfNewspaperMarkup(id){
+ const saved=szfSavedEdition(id,'post');if(saved)return szfSavedPaper(saved);
  if(String(id)==='f3143a21-49b5-4f69-b06f-5577b31aff8f')return "<article class=\"szf-news-paper szf-news-editorial\"><header class=\"szf-news-topline\"><span>SZF AIRPORT HALI SAHA</span><span>30 Kasım 2026</span></header><div class=\"szf-news-masthead\">SZF <span>SPOR</span></div><div class=\"szf-news-slogan\">SAHANIN NABZI · TAKIMLARIN GÜNDEMİ</div><div class=\"szf-news-strip\">MAÇ SONU ÖZEL SAYISI</div><h1>KIRMIZI FIRTINA!</h1><p class=\"szf-news-deck\">Bahçeşehir’de Kırmızılar acımadı, Beyazlar dağıldı!</p><div class=\"szf-news-score\"><span>KIRMIZI</span><strong>13 <i>–</i> 7</strong><span>BEYAZ</span></div><div class=\"szf-news-columns\"><section><div class=\"szf-news-kicker\">🏆 MAÇIN ADAMI</div><h2>Batuhan Tayfur</h2><p>9 oy · 5 gol · 3 asist</p><p>Sekiz gole doğrudan katkı sağlayan Batuhan, gecenin yıldızı oldu.</p></section><section><div class=\"szf-news-kicker\">⭐ DİKKAT ÇEKEN PERFORMANS</div><h2>Üzeyir Bayık</h2><p>5 gol · 2 asist</p><p>Yedi gole doğrudan katkı sağlayan Üzeyir, rakip savunmaya unutulmaz bir gece yaşattı.</p></section></div><section class=\"szf-news-third\"><h2>BEYAZLAR HEZİMETİ YAŞADI!</h2><p>Bahçeşehir’de futbolun değil, gol yağmurunun gecesi yaşandı! Kırmızılar rakip fileleri tam 13 kez havalandırarak adeta gövde gösterisi yaptı. Batuhan ve Üzeyir’in on golle damga vurduğu karşılaşmada Beyazların yedi golü bile hezimeti önlemeye yetmedi. Kırmızılar sahadan zaferle, Beyazlar ağır bir yenilgiyle ayrıldı!</p></section><section class=\"szf-news-interviews\"><div class=\"szf-news-section-band\">🎙️ MAÇ SONU RÖPORTAJLARI</div><div class=\"szf-news-interview-grid\"><section class=\"szf-news-third\"><h2>ENGİN Ç.: “HAFTAYA DA DEMLESİN!”</h2><p>“Serdar Ali maçtan önce bana sinameki demiş. İki gol, bir asist yaptım. Kendisine selam söylüyorum, çayını içerken bir daha düşünsün. Sinameki bu kadar etkiliyse haftaya da demlesin!”</p></section><section class=\"szf-news-third\"><h2>YUNUS: “BUNUN ADI REZİLLİK!”</h2><p>“Bunun adı mağlubiyet değil, rezillik. Yedi gol atıp altı farkla yenilmeyi nasıl başardık, ben de anlamadım. Futbol oynamaya geldik, bir saat boyunca santra yaptık. Bu gecenin telafisi şart.”</p></section><section class=\"szf-news-third\"><h2>ÜZEYİR BAYIK: “BU LİGİN AYARI KAÇMIŞ!”</h2><p>“Beş gol attığım maçta bile maçın adamı olamadım. Bu ligin ayarı kaçmış.”</p></section></div></section><section><div class=\"szf-news-section-band\">✍️ MAÇ SONU · KÖŞE YAZARLARI</div><section class=\"szf-news-third\"><h2>Uğur Karakollukçu</h2><p>Herkes beşer gol atan Batuhan ve Üzeyir'i konuşuyor ama futbol sadece gol atmaktan ibaret değil. Kırmızıların gizli kahramanlarına da hakkını teslim etmek lazım. Golü atan manşete çıkıyor, o golün hazırlanmasında emeği olanlar unutuluyor. Benim için bu galibiyetin asıl değeri takım oyununda.</p></section><section class=\"szf-news-third\"><h2>Nihat Çaycı</h2><p>Deniz kardeşim, bu maçtan sonra eldivenleri garantiye gönder. Ya eldivenlerde bir problem var ya da fabrika çıkışında kurtarış özelliğini yüklemeyi unutmuşlar!</p></section><section class=\"szf-news-third\"><h2>Batuhan Karabeniz</h2><p>Üç maç üst üste kaybettiğinde herkes Emre’ye sallıyordu. Şimdi iki maçtır kazanıyor, üç de asist yapmış, kimsenin sesi çıkmıyor. Nerede o konuşanlar? Ben size söyleyeyim, bu adam bir kere kazanmaya alıştı mı kolay kolay maç kaybetmez.</p></section></section><section><div class=\"szf-news-section-band\">🟨 HAKEM GÖZÜYLE</div><section class=\"szf-news-third\"><h2>Bünyamin Tozar</h2><p>Hakemlik pozisyon olmadı. Zaten yirmi golün atıldığı bir maçta hakemi en çok zorlayan şey santrayı gösteren koludur.</p></section></section><section class=\"szf-news-third\"><div class=\"szf-news-section-band\" style=\"background:#a72323;color:white;white-space:normal;\">🚨 SON DAKİKA · BEYAZLARDA TRANSFER ALARMI!</div><p>Kalesinde 13 gol gören Beyazların, savunmada yaşanan ciddi sıkıntıların ardından önümüzdeki dönemde transfer hamleleri yapması bekleniyor. Savunma hattını güçlendirmek isteyen Beyazların transfer gündeminde Hamza Bilal Kaya, Serkanycl ve Vedat Senses isimleri öne çıkıyor. Üç oyuncudan hangisinin Beyazların formasını giyeceği şimdiden merak konusu.</p></section><footer>SZF SPOR</footer></article>";
 
  const m=leagueMatches.find(x=>String(x.id)===String(id)),d=szfNewspaperData(m);
@@ -1028,7 +1035,7 @@ function szfEmreSpecialMatch(){
  const now=Date.now();
  return [...leagueMatches].filter(m=>{
   const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];
-  return v?.finished&&now>=start+90000000&&now<start+176400000&&szfNewspaperData(m);
+  return v?.finished&&now>=start+90000000&&now<start+262860000&&szfNewspaperData(m);
  }).sort((a,b)=>new Date(b.match_date)-new Date(a.match_date))[0]||null;
 }
 function szfEmreSpecialActive(){
@@ -1047,10 +1054,11 @@ function szfEmreSpecialHome(){
 }
 
 function szfLatestNewspaperHome(){
+ const saved=szfSavedNews.filter(n=>n.edition==='post'&&Date.now()-Date.parse(n.published_at)<172800000).sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at))[0];if(saved)return '<section class="szf-news-home"><div class="szf-news-home-heading"><strong>📰 SZF SPOR</strong><span>SON SAYI</span></div><div class="szf-news-home-body"><h2>'+esc(saved.headline)+'</h2><p>'+esc(saved.summary)+'</p><button class="btn lime" data-szf-newspaper="'+attrs(saved.match_id)+'">📰 Gazeteyi Oku</button></div></section>';
  if(szfEmreSpecialActive())return szfEmreSpecialHome();
  // Ana sayfadaki gazete, MVP sonucunun gösterildiği 24 saatlik pencereyle aynı anda kalkar.
  const now=Date.now();
- const match=[...leagueMatches].filter(m=>{const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];return v?.finished&&now>=start+90000000&&now<start+176400000&&szfNewspaperData(m);}).sort((a,b)=>new Date(b.match_date)-new Date(a.match_date))[0];
+ const match=[...leagueMatches].filter(m=>{const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];return v?.finished&&now>=start+90000000&&now<start+262860000&&szfNewspaperData(m);}).sort((a,b)=>new Date(b.match_date)-new Date(a.match_date))[0];
  if(!match)return '';
  const d=szfNewspaperData(match);
  if(String(match.id)==='f3143a21-49b5-4f69-b06f-5577b31aff8f'){d.headline='KIRMIZI FIRTINA!';d.summary='Bahçeşehir’de Kırmızılar acımadı, Beyazlar dağıldı!';}
@@ -1145,7 +1153,7 @@ async function szfOpenNewspaper(id){
  const activeSpecial=szfEmreSpecialActive()?szfEmreSpecialMatch():null;
  const special=!!activeSpecial&&(id==='emre-17-kasim-2026'||String(id)===String(activeSpecial.id));
  const match=leagueMatches.find(m=>String(m.id)===String(id));
- if(!special&&!szfNewspaperData(match))return toast('Gazete, MVP oylaması tamamlanınca yayımlanır.',true);
+ if(!special&&!szfSavedEdition(id,'post')&&!szfNewspaperData(match))return toast('Gazete, MVP oylaması tamamlanınca yayımlanır.',true);
  document.getElementById('szf-news-overlay')?.remove();
  const layer=document.createElement('div');layer.id='szf-news-overlay';layer.className='szf-share-overlay szf-news-overlay';
  layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
@@ -1190,6 +1198,7 @@ async function szfOpenNewspaper(id){
 
 
 function szfPreviewPaper(match){
+ const saved=szfSavedEdition(match.id,'pre');if(saved)return szfSavedPaper(saved);
  if(!match)return '';
  const people=weeklyPlayers.filter(p=>String(p.match_id)===String(match.id));
  const guests=extras.guests.filter(g=>String(g.match_id)===String(match.id)&&!people.some(p=>String(p.player_id)===String(linkedPlayerId(g))));
@@ -3315,6 +3324,7 @@ async function saveVest(match,team){
 }
 async function loadLeagueData(){
  if(!db||!user)return;
+ await szfLoadSavedNews();
  const calls=await Promise.all([db.from('szf_admins').select('user_id').eq('user_id',user.id).maybeSingle(),db.from('szf_matches').select('*').order('match_date',{ascending:false}),db.from('szf_participants').select('*'),db.from('szf_match_declines').select('*'),db.from('szf_assessments').select('*'),db.rpc('szf_claim_weekly_credits'),db.from('szf_wallets').select('balance').eq('user_id',user.id).maybeSingle(),db.from('szf_leaderboard').select('*').order('balance',{ascending:false}),db.from('szf_match_deleters').select('user_id').eq('user_id',user.id).maybeSingle()]);
  adminInfo=!!calls[0].data;canDeleteMatch=!!calls[8]?.data;leagueMatches=calls[1].data||[];weeklyPlayers=calls[2].data||[];matchDeclines=calls[3].data||[];assessments=calls[4].data||[];leagueWallet=calls[6].data||null;leagueStandings=calls[7].data||[];
  const goalkeeperRequest=db.from('szf_match_goalkeepers').select('match_id,team_color,player_id');

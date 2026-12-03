@@ -1585,3 +1585,19 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .coupon-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.35rem;margin:.5rem 0 .2rem}.coupon-option{display:flex;justify-content:space-between;gap:.5rem;align-items:center;text-align:left;font:inherit;color:inherit;background:#ffffff08;border:1px solid #ffffff24;border-radius:.5rem;padding:.55rem;cursor:pointer}.coupon-option b{white-space:nowrap}.coupon-option[aria-pressed=true]{border-color:#b9ee56;background:#b9ee5624}.coupon-option:focus-visible{outline:2px solid #b9ee56}
 .coupon-slip{margin-top:.8rem;padding:.65rem;border:1px solid #ffffff32;border-radius:.7rem}.coupon-slip input{width:9rem;max-width:46%;margin:.4rem}.coupon-selected,.coupon-total{display:flex;gap:.45rem;flex-wrap:wrap;margin:.4rem 0}.coupon-total{justify-content:space-between}.coupon-error{color:#ff9e9e}.coupon-history{display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;margin:.35rem 0}.coupon-history p{margin:.2rem 0}.coupon-market+.coupon-market{margin-top:.7rem}
 .coupon-tabs{display:flex;gap:.35rem;margin:.35rem 0 .6rem;flex-wrap:wrap}.coupon-tabs button small{margin-left:.25rem}
+
+
+/* Compact match odds layout */
+.coupon-market .szf-odds-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.coupon-market .szf-odds-quick{display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;align-items:stretch;text-align:center;border:1px solid #84959d;border-radius:8px;min-width:0}
+.coupon-market .szf-odds-quick b{padding:9px 3px;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.coupon-market .szf-odds-quick span{background:#ffffff15;padding:6px 3px;font-size:.72rem;line-height:1.15}
+.coupon-market .szf-all-markets{margin-top:10px;border:1px solid #ffffff26;border-radius:8px;padding:8px}
+.coupon-market .szf-all-markets>summary{cursor:pointer;font-weight:700;display:list-item;padding:5px}
+.coupon-market .szf-all-markets>summary small{float:right;opacity:.75}
+.coupon-market .coupon-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.coupon-market .coupon-groups .coupon-option{padding:0 0 0 7px;gap:3px;overflow:hidden;min-height:42px;border-radius:6px}
+.coupon-market .coupon-groups .coupon-option span{font-size:.78rem;line-height:1.2;overflow-wrap:anywhere;min-width:0}
+.coupon-market .coupon-groups .coupon-option b{display:grid;place-items:center;align-self:stretch;min-width:49px;padding:5px;border-left:1px solid #ffffff35;background:#ffffff0b;font-size:.95rem}
+.coupon-market .coupon-option[aria-pressed=true]{border-color:#b9ee56}
+@media(max-width:360px){.coupon-market .coupon-options{grid-template-columns:1fr}}

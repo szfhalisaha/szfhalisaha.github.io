@@ -94,7 +94,7 @@ function displayMode(){
  const badge=$('badgeMode');badge.textContent=!configured?'ÖNİZLEME':'CANLI';badge.classList.toggle('hidden',!!user);
  const profileBtn=$('topProfileBtn');profileBtn.classList.toggle('hidden',!user);
  $('topCreditBalance').classList.toggle('hidden',!user);
- $('topCreditAmount').textContent=leagueWallet && Number.isFinite(Number(leagueWallet.balance)) ? Number(leagueWallet.balance).toLocaleString('tr-TR') : '—';
+ $('topCreditAmount').textContent=leagueWallet && Number.isFinite(Number(leagueWallet.balance)) ? pointsFmt(leagueWallet.balance) : '—';
  if(user){
    const displayName=formatPersonName(profile?.display_name) || user.email?.split('@')[0] || 'Hesabım';
    $('topProfileName').textContent=displayName;
@@ -2720,12 +2720,86 @@ function renderMatches(){
  <p>Maç bilgileri değiştirildiğinde mevcut katılımcılar korunur.</p><div class="match-dialog-buttons"><button type="button" class="btn ghost" id="cancelMatchDialog">Vazgeç</button><button type="submit" id="matchSubmitButton" class="btn lime">Maçı oluştur ↗</button></div></form></dialog>`;
  return `<section class="matches-page">${header}${content}</section>${dialog}${rosterPickerMatch?`<dialog id="rosterPickerDialog" class="match-create-dialog roster-picker-dialog"><div class="match-dialog-head"><div><small>KADROYU TAMAMLA</small><h2>Oyuncu Ekle</h2><p>Oyuncu kartlarından seçerek maça ekle.</p></div><button class="btn small ghost" id="closeRosterPicker">✕</button></div><input id="rosterSearch" class="text-input" placeholder="Oyuncu ismi ara..." value="${attrs(rosterSearch)}"><div class="roster-picker-list">${rosterPickerItems()}</div><div class="guest-picker-section"><button type="button" class="btn ghost" id="toggleGuestPicker">＋ Anonim Oyuncu Ekle</button><div id="guestPickerFields" class="hidden"><p class="soft">Hesabı olmayan oyuncuyu maça ekle.</p><input id="pickerGuestName" class="text-input" maxlength="70" placeholder="Anonim oyuncunun adı"><label class="szf-guest-overall-label">Genel Puan (1–99) <input id="pickerGuestOverall" class="text-input szf-guest-overall" type="number" min="1" max="99" step="1" value="70" required></label><label>Forma no (isteğe bağlı)<input type="number" id="pickerGuestJersey" class="text-input" min="1" max="99" placeholder="—" /></label><select id="pickerGuestPosition" class="text-input"><option value="KL">Kaleci</option><option value="DEF">Defans</option><option value="ORT">Orta saha</option><option value="FOR">Forvet</option></select><button type="button" class="btn lime" id="submitPickerGuest">Anonim oyuncuyu ekle</button></div></div></dialog>`:''}`;
 }
-let leagueHistoryOpen=false;
+let leagueHistoryTab='pending', couponHistory=[], couponBoard=new Map(), couponBusy=false;
+const pointsFmt=n=>(Number(n||0)/10).toLocaleString('tr-TR',{maximumFractionDigits:1});
+const oddsFmt=n=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function couponState(id){
+ if(!couponBoard.has(id))couponBoard.set(id,{markets:null,selected:[],quote:null,stake:'100',version:0,busy:false,error:''});
+ return couponBoard.get(id);
+}
 function renderLeague(){
- const b=leagueWallet?.balance??0;
- const rows=leagueStandings.map((w,i)=>`<div class="league-rank"><span>${i+1}.</span><strong>${esc(formatPersonName(w.display_name||'Oyuncu'))}</strong><span>${i===0?'👑 Bahis Baronu':i===1?'🐺 Kupon Kurdu':i===2?'🎯 Tahmin Avcısı':''}</span><b>${Number(w.balance).toLocaleString('tr-TR')} kredi</b></div>`).join('');
- const bets=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now()).map(m=>{const old=leagueBets.find(x=>String(x.match_id)===String(m.id));const available=Number(b)+(old?Number(old.stake):0);return `<div class="match-panel"><div><b>${esc(m.title)}</b><p class="soft">${esc(new Intl.DateTimeFormat("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",timeZone:"Europe/Istanbul"}).format(new Date(m.match_date)))}<br><span class="bet-odds"><strong>Oranlar:</strong> 🔴 Kırmızı 2.00 <span class="bet-odds-sep">·</span> 🤝 Beraberlik 5.00 <span class="bet-odds-sep">·</span> ⚪ Beyaz 2.00</span></p>${old?`<div class="szf-current-bet"><strong>✅ Mevcut bahsin</strong><p>${old.pick==='red'?'🔴 Kırmızı kazanır':old.pick==='white'?'⚪ Beyaz kazanır':'🤝 Beraberlik'} · <b>${Number(old.stake).toLocaleString('tr-TR')} kredi</b> · Oran ${old.pick==='draw'?'5.00':'2.00'}</p><small>Aşağıdan takımını ve kredi tutarını değiştirebilirsin. Maç başlayınca değişiklik kapanır.</small></div>`:''}</div><div class="bet-options"><select data-bet-result="${m.id}"><option value="red" ${old?.pick==='red'?'selected':''}>🔴 Kırmızı kazanır</option><option value="draw" ${old?.pick==='draw'?'selected':''}>🤝 Beraberlik</option><option value="white" ${old?.pick==='white'?'selected':''}>⚪ Beyaz kazanır</option></select><input type="number" id="stake-${m.id}" min="1" max="${available}" value="${old?Number(old.stake):Math.min(100,b)}" placeholder="Kredi"><button class="btn small ghost" data-allin="${m.id}">🔥 YA HEP YA HİÇ!</button><button class="btn small lime" data-bet="${m.id}" ${available<1?'disabled':''}>${old?'Bahsi değiştir':'Bahis yap'}</button></div></div>`}).join('');
- return sectionHead('🏆 Bahis Ligi','Gerçek para olmayan, sadece eğlencelik sanal kredi tahminleri')+`<div class="league-wallet"><small>TOPLAM SANAL KREDİ</small><h2>${Number(b).toLocaleString('tr-TR')} kredi</h2><p>İlk kayıt: 1.000 · Her sonuçlanan maçta oynayana +1.000, diğer kayıtlı oyuncuya +500 · Krediler birikir</p></div><h3>Açık maçlar</h3>${bets||'<p class="empty">Tahmine açık maç yok.</p>'}<button type="button" class="btn small ghost" data-league-history>📋 Bahislerim (${leagueBets.length}) ${leagueHistoryOpen?"▲":"▼"}</button><div ${leagueHistoryOpen?"":"hidden"} style="overflow-x:auto"><table style="width:100%;min-width:540px;border-collapse:collapse;text-align:left"><thead><tr><th>Maç</th><th>Skor</th><th>Tahmin</th><th>Yatırılan</th><th>Kazanç</th></tr></thead><tbody>${leagueBets.length?leagueBets.map(x=>{const m=leagueMatches.find(z=>String(z.id)===String(x.match_id));const done=m?.status==="completed"&&m.red_score!=null&&m.white_score!=null;const red=Number(m?.red_score),white=Number(m?.white_score);const winner=red===white?"draw":red>white?"red":"white";const stake=Number(x.stake)||0;const payout=done&&winner===x.pick?stake*(x.pick==="draw"?5:2):0;const date=m?.match_date?new Intl.DateTimeFormat("tr-TR",{day:"2-digit",month:"2-digit",timeZone:"Europe/Istanbul"}).format(new Date(m.match_date)):"—";return `<tr><td><b>${esc(m?.title||"Maç")}</b><small style="display:block">${date}</small></td><td>${done?red+"-"+white:"—"}</td><td>${x.pick==="red"?"🔴 MS 1":x.pick==="white"?"⚪ MS 2":"🤝 MS X"}</td><td>${stake.toLocaleString("tr-TR")}</td><td style="color:${done?(payout?"#32bd83":"#e66"):"inherit"}">${done?payout.toLocaleString("tr-TR"):"Bekliyor"}</td></tr>`}).join(""):'<tr><td colspan="5">Henüz bahis yapmadın.</td></tr>'}</tbody></table></div><h3>🏆 Kredi sıralaması</h3>${rows||'<p class="empty">Henüz sıralama yok.</p>'}`;
+ const rows=leagueStandings.map((w,i)=>`<div class="league-rank"><span>${i+1}.</span><strong>${esc(formatPersonName(w.display_name||'Oyuncu'))}</strong><span></span><b>${pointsFmt(w.balance)} puan</b></div>`).join('');
+ const matches=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now());
+ const cards=matches.map(m=>{
+  const id=m.id,s=couponState(id),groups=Object.groupBy?Object.groupBy(s.markets||[],x=>x.category):(s.markets||[]).reduce((a,x)=>((a[x.category]??=[]).push(x),a),{});
+  const order=['Maç sonucu','Toplam gol','Takım golü','Galibiyet farkı','Doğru skor','Oyuncu','Kaleci','Maçın adamı'];
+  const selection=s.selected.map(k=>s.markets?.find(x=>x.key===k)).filter(Boolean);
+  return `<div class="match-panel coupon-market"><h4>${esc(matchTitleInfo(m.title).title||m.title)}</h4>
+  <p class="soft">Maç başlangıcında kapanır · ${esc(new Intl.DateTimeFormat('tr-TR',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(m.match_date)))}</p>
+  ${s.markets===null?`<button class="btn small lime" data-coupon-load="${id}" ${s.busy?'disabled':''}>${s.busy?'Yükleniyor…':'Oranları aç'}</button>`:s.markets.length===0?`<p class="soft">Oranlar takımlar kurulduğunda açılır.</p><button class="btn small ghost" data-coupon-load="${id}">Yenile</button>`:`
+  <div class="coupon-groups">${order.filter(c=>groups[c]?.length).map(c=>`<details data-coupon-group="${id}|${attrs(c)}" ${(s.openGroups||['Maç sonucu']).includes(c)?'open':''}><summary>${esc(c)} <small>${groups[c].length}</small></summary><div class="coupon-options">${groups[c].map(x=>`<button type="button" class="coupon-option" aria-pressed="${s.selected.includes(x.key)}" data-coupon-match="${id}" data-coupon-key="${attrs(x.key)}"><span>${esc(x.label)}</span><b>${oddsFmt(x.odds)}</b></button>`).join('')}</div></details>`).join('')}</div>
+  <div class="coupon-slip"><strong>Kupon · ${selection.length}/5 · ${selection.length>1?'Kombine':'Tekli'}</strong>
+   ${selection.length?`<div class="coupon-selected">${selection.map(x=>`<button class="btn small ghost" data-coupon-match="${id}" data-coupon-key="${attrs(x.key)}" aria-label="${attrs(x.label)} seçimini kaldır">${esc(x.label)} ×</button>`).join('')}</div>`:'<p class="soft">Kupona başlamak için bir oran seç.</p>'}
+   <label>Yatırılacak puan <input aria-label="Yatırılacak puan" type="number" class="text-input" min="100" step="0.1" data-coupon-amount="${id}" value="${attrs(s.stake)}"></label>
+   <button class="btn small ghost" data-coupon-all="${id}">Tüm bakiye</button>
+   <div class="coupon-total"><span>Toplam oran <b>${s.quote?oddsFmt(s.quote.odds):'—'}</b></span><span>Olası brüt ödeme <b data-coupon-total="${id}">${s.quote?pointsFmt(Math.round(Number(s.stake)*10*Number(s.quote.odds)))+' puan':'—'}</b></span></div>
+   <button type="button" class="btn small lime" data-coupon-place="${id}" ${s.quote&&!couponBusy?'':'disabled'}>Kuponu kaydet</button>
+  </div>`}
+  ${s.error?`<p class="coupon-error" role="alert">${esc(s.error)}</p>`:''}</div>`;
+ }).join('');
+ const old=leagueBets.map(x=>{
+  const m=leagueMatches.find(z=>z.id===x.match_id),done=m?.status==='completed';
+  const odds=Number(x.odds??(x.pick==='draw'?5:2));
+  return {match_id:x.match_id,labels:[x.pick==='red'?'Kırmızılar kazanır':x.pick==='white'?'Beyazlar kazanır':'Beraberlik'],stake:x.stake,odds,payout:done?(Number(x.paid_out)|| (x.pick===m.result?Number(x.stake)*odds:0)):null,status:done?(x.pick===m.result?'won':'lost'):'pending',placed_at:x.placed_at};
+ });
+ const all=[...couponHistory,...old].sort((a,b)=>String(b.placed_at||'').localeCompare(String(a.placed_at||'')));
+ const tabs=[['pending','Devam Eden'],['won','Kazanan'],['lost','Kaybeden']];
+ const bucket=x=>x.status==='void'?'won':x.status;
+ const visible=all.filter(x=>bucket(x)===leagueHistoryTab);
+ return sectionHead('🏆 Bahis Ligi','Yalnızca sanal puan. Gerçek para kullanılmaz.')+
+ `<div class="league-wallet"><small>SANAL PUAN BAKİYESİ</small><h2>${pointsFmt(leagueWallet?.balance)} puan</h2><p>Başlangıç 100 · Sonuçlanan maçta oynayana +100, diğer oyunculara +50 · Minimum kupon 100</p></div>
+ <h3>Açık maçlar</h3>${cards||'<p class="empty">Tahmine açık maç yok.</p>'}
+ <h3>📋 Bahislerim</h3>
+ <div class="coupon-tabs" aria-label="Bahislerim filtreleri">${tabs.map(([k,l])=>`<button type="button" class="btn small ${leagueHistoryTab===k?'lime':'ghost'}" aria-pressed="${leagueHistoryTab===k}" data-coupon-tab="${k}">${l} <small>${all.filter(x=>bucket(x)===k).length}</small></button>`).join('')}</div>
+ <div>${visible.length?visible.map(x=>{const m=leagueMatches.find(z=>z.id===x.match_id);const status={pending:'Bekliyor',won:'Kazandı',lost:'Kaybetti',void:'İade'}[x.status]||'Bekliyor';return `<div class="match-panel coupon-history"><div><strong>${esc(m?matchTitleInfo(m.title).title||m.title:'Geçmiş maç')}</strong><p>${(x.labels||[]).map(esc).join(' · ')}</p></div><div><b>${status}</b><p>${pointsFmt(x.stake)} puan × ${oddsFmt(x.odds)}${x.payout!=null?' · Ödeme: '+pointsFmt(x.payout):''}</p></div></div>`;}).join(''):'<p class="empty">Bu sekmede bahis yok.</p>'}</div>
+ <h3>🏆 Puan sıralaması</h3>${rows||'<p class="empty">Henüz sıralama yok.</p>'}`;
+}
+async function loadCouponMarkets(id){
+ const s=couponState(id);if(s.busy)return;
+ s.busy=true;s.error='';render();
+ const {data,error}=await db.rpc('szf_coupon_quote_v359',{m:id,keys:null});
+ s.busy=false;
+ if(error)s.error='Oranlar yüklenemedi: '+formatError(error);
+ else{s.markets=data?.markets||[];s.selected=[];s.quote=null;}
+ render();
+}
+async function toggleCouponLeg(id,key){
+ const s=couponState(id);
+ if(s.selected.includes(key))s.selected=s.selected.filter(k=>k!==key);
+ else {if(s.selected.length===5)return toast('Bir kuponda en fazla 5 seçim olabilir.',true);s.selected=[...s.selected,key];}
+ const version=++s.version;
+ s.error='';s.quote=null;render();
+ if(!s.selected.length)return;
+ const {data,error}=await db.rpc('szf_coupon_quote_v359',{m:id,keys:s.selected});
+ if(version!==s.version)return;
+ if(error)s.error=formatError(error);else s.quote=data;
+ render();
+}
+function couponAmountChanged(id,value){
+ const s=couponState(id);s.stake=value;
+ const total=document.querySelector(`[data-coupon-total="${id}"]`);
+ if(total)total.textContent=s.quote&&Number(value)>0?pointsFmt(Math.round(Number(value)*10*Number(s.quote.odds)))+' puan':'—';
+}
+async function placeCoupon(id){
+ const s=couponState(id),stake=Math.round(Number(s.stake)*10),quote=s.quote;
+ if(couponBusy||!quote)return;
+ if(!Number.isSafeInteger(stake)||stake<1000||stake>Number(leagueWallet?.balance||0))return toast('En az 100 puan gir ve bakiyeni aşma.',true);
+ couponBusy=true;render();
+ const {error}=await db.rpc('szf_coupon_place_v359',{m:id,keys:quote.keys,amount:stake,quoted_odds:quote.odds});
+ couponBusy=false;
+ if(error){s.error=formatError(error);if(s.error.includes('Oran değişti')){s.quote=null;await loadCouponMarkets(id);}else render();return;}
+ s.selected=[];s.quote=null;s.error='';s.version++;
+ await loadLeagueData();render();toast('Kupon kaydedildi.');
 }
 
 function render(){
@@ -2755,7 +2829,7 @@ function render(){
 function bindContent(){
  szfBindAccountTabs();
  szfBindNewsPanel();
- document.querySelector('[data-league-history]')?.addEventListener('click',()=>{leagueHistoryOpen=!leagueHistoryOpen;render();});
+ document.querySelectorAll('[data-coupon-tab]').forEach(el=>el.addEventListener('click',()=>{leagueHistoryTab=el.dataset.couponTab;render();}));
  szfEditorBind();
  document.getElementById('szf-delete-account')?.addEventListener('click',async()=>{
   if(!adminInfo||view!=='account')return toast('Bu işlem yalnızca Hesabım bölümündeki yöneticilere açıktır.',true);
@@ -2944,8 +3018,12 @@ function bindContent(){
  // v182: delta clicks handled via a persistent delegated handler (safe across rerenders).
  document.querySelectorAll('[data-assessment-select]').forEach(el=>el.addEventListener('click',()=>{weeklyIndex=Number(el.dataset.assessmentSelect);render()}));
  document.querySelectorAll('[data-assess]').forEach(el=>el.addEventListener('click',()=>submitAssessment(el.dataset.match,el.dataset.player,el.dataset.assess,Number(el.dataset.delta))));
- document.querySelectorAll('[data-bet]').forEach(el=>el.addEventListener('click',()=>submitBet(el.dataset.bet)));
- document.querySelectorAll('[data-allin]').forEach(el=>el.addEventListener('click',()=>{const field=$('stake-'+el.dataset.allin);if(field){const old=leagueBets.find(x=>String(x.match_id)===String(el.dataset.allin));field.value=Number(leagueWallet?.balance||0)+Number(old?.stake||0)}}));
+ document.querySelectorAll('[data-coupon-load]').forEach(el=>el.addEventListener('click',()=>loadCouponMarkets(el.dataset.couponLoad)));
+ document.querySelectorAll('[data-coupon-key]').forEach(el=>el.addEventListener('click',()=>toggleCouponLeg(el.dataset.couponMatch,el.dataset.couponKey)));
+ document.querySelectorAll('[data-coupon-place]').forEach(el=>el.addEventListener('click',()=>placeCoupon(el.dataset.couponPlace)));
+ document.querySelectorAll('[data-coupon-amount]').forEach(el=>el.addEventListener('input',()=>couponAmountChanged(el.dataset.couponAmount,el.value)));
+ document.querySelectorAll('[data-coupon-all]').forEach(el=>el.addEventListener('click',()=>{const id=el.dataset.couponAll;const f=document.querySelector(`[data-coupon-amount="${id}"]`);if(f){f.value=Number(leagueWallet?.balance||0)/10;couponAmountChanged(id,f.value)}}));
+ document.querySelectorAll('[data-coupon-group]').forEach(el=>el.addEventListener('toggle',()=>{if(el.isConnected){const [id,c]=el.dataset.couponGroup.split('|');const s=couponState(id);const list=new Set(s.openGroups||['Maç sonucu']);if(el.open)list.add(c);else list.delete(c);s.openGroups=[...list];}}));
  document.querySelectorAll('[data-open-guest-form]').forEach(el=>el.addEventListener('click',()=>{if(!adminInfo)return toast('Anonim oyuncu eklemek için yönetici yetkisi gerekiyor. Yönetici hesabının Supabase yetkisini kontrol et.',true);const id=el.dataset.openGuestForm;const panel=$('roster-'+id);if(panel){panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'nearest'});$('guest-name-'+id)?.focus();}}));
  document.querySelectorAll('[data-guest-add]').forEach(el=>el.addEventListener('click',()=>addGuest(el.dataset.guestAdd)));
  $('adminLinkNow')?.addEventListener('click',async()=>{const guest=$('adminGuestLink')?.value,player=$('adminUserLink')?.value;if(!guest||!player)return toast('Anonim ve kayıtlı oyuncuyu seç.',true);const gn=extras.guests.find(g=>g.id===guest)?.display_name||'Anonim oyuncu';const pn=currentCards().find(c=>c.id===player)?.display_name||'Kayıtlı oyuncu';if(!confirm(`${gn} kaydını ${pn} hesabıyla eşleştir?`))return;await guestAction(guest,'link',player);});
@@ -3369,7 +3447,8 @@ async function loadLeagueData(){
  const calls=await Promise.all([db.from('szf_admins').select('user_id').eq('user_id',user.id).maybeSingle(),db.from('szf_matches').select('*').order('match_date',{ascending:false}),db.from('szf_participants').select('*'),db.from('szf_match_declines').select('*'),db.from('szf_assessments').select('*'),db.rpc('szf_claim_weekly_credits'),db.from('szf_wallets').select('balance').eq('user_id',user.id).maybeSingle(),db.from('szf_leaderboard').select('*').order('balance',{ascending:false}),db.from('szf_match_deleters').select('user_id').eq('user_id',user.id).maybeSingle()]);
  adminInfo=!!calls[0].data;canDeleteMatch=!!calls[8]?.data;leagueMatches=calls[1].data||[];weeklyPlayers=calls[2].data||[];matchDeclines=calls[3].data||[];assessments=calls[4].data||[];leagueWallet=calls[6].data||null;leagueStandings=calls[7].data||[];
  const goalkeeperRequest=db.from('szf_match_goalkeepers').select('match_id,team_color,player_id');
- const betRequest=db.from('szf_bets').select('match_id,pick,stake').eq('user_id',user.id);
+ const betRequest=db.from('szf_bets').select('match_id,pick,stake,odds,paid_out,placed_at').eq('user_id',user.id);
+ const couponRequest=db.from('szf_coupons_v359').select('id,match_id,labels,stake,odds,payout,status,placed_at').order('placed_at',{ascending:false});
  // Fetch each appearance together with its own saved rating.
  // This prevents a later name-based default from overriding an earlier game's score.
  const extrasRequest=Promise.all([
@@ -3378,7 +3457,8 @@ async function loadLeagueData(){
  ]);
  const guestScoresRequest=db.from('szf_guest_overall_v125').select('guest_key,overall');
  const ratingChangesRequest=db.rpc('szf_my_match_rating_changes_v177');
- const [betLoad,extraCalls,guestScoresResult,ratingChanges,keeperLoad]=await Promise.all([betRequest,extrasRequest,guestScoresRequest,ratingChangesRequest,goalkeeperRequest]);
+ const [betLoad,extraCalls,guestScoresResult,ratingChanges,keeperLoad,couponLoad]=await Promise.all([betRequest,extrasRequest,guestScoresRequest,ratingChangesRequest,goalkeeperRequest,couponRequest]);
+ couponHistory=couponLoad.data||[];
  szfGoalkeepers=keeperLoad.data||[];
  if(keeperLoad.error)console.warn('Kaleci kayıtları yüklenemedi:',keeperLoad.error.message);
  leagueBets=betLoad.data||[];if(betLoad.error)console.warn('Bahisler yüklenemedi:',betLoad.error.message);
@@ -3411,16 +3491,6 @@ async function submitAssessment(match,player,category,delta){
  const {error}=await db.rpc('szf_rate_player',{p_match:match,p_player:player,p_category:category,p_delta:delta});
  if(error)return toast('Değerlendirme kaydedilemedi: '+formatError(error),true);
  await loadProfileAndCards();render();toast('Değerlendirme kaydedildi.');
-}
-async function submitBet(match){
- const field=$('stake-'+match),stake=Number(field?.value),result=document.querySelector(`[data-bet-result="${match}"]`)?.value;
- const old=leagueBets.find(x=>String(x.match_id)===String(match));const available=Number(leagueWallet?.balance||0)+Number(old?.stake||0);
- const m=leagueMatches.find(x=>String(x.id)===String(match));if(!m||m.status!=='open'||new Date(m.match_date).getTime()<=Date.now())return toast('Maç başladı; bahisler artık değiştirilemez.',true);
- if(!Number.isSafeInteger(stake)||stake<1||stake>available)return toast('Geçerli kredi tutarı gir.',true);
- if(!confirm(`${old?'Tahminini güncellemek':'Tahmin yapmak'} için ${stake} sanal kredi ayırmak istiyor musun?`))return;
- const {error}=await db.rpc('szf_change_bet_v160',{p_match:match,p_pick:result,p_stake:stake});
- if(error)return toast('Tahmin kaydedilemedi: '+formatError(error),true);
- await loadLeagueData();render();toast(old?'Tahmin güncellendi.':'Tahmin kaydedildi.');
 }
 let editingMatchId=null;
 function openMatchEditor(id){
@@ -3571,7 +3641,7 @@ async function completeMatch(match){
  openMatchRosters.add(match);await loadLeagueData();render();toast('Maç sonuçlandırıldı.');
 }
 
-async function signOut(){if(!db)return;const{error}=await db.auth.signOut();if(error){toast(formatError(error),true);return}user=null;profile=null;cards=[];myVotes=[];view='home';selectedPlayer=null;teamData=null;teamSelections.clear();leagueMatches=[];leagueWallet=null;render();toast('Çıkış yapıldı.')}
+async function signOut(){if(!db)return;const{error}=await db.auth.signOut();if(error){toast(formatError(error),true);return}user=null;profile=null;cards=[];myVotes=[];couponBoard.clear();couponHistory=[];view='home';selectedPlayer=null;teamData=null;teamSelections.clear();leagueMatches=[];leagueWallet=null;render();toast('Çıkış yapıldı.')}
 // v182: Persistent event delegation avoids losing handlers when content is rerendered.
 // This listener is independent of bindContent(), so transient errors in other sections
 // cannot disable the rating controls.

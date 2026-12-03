@@ -2730,6 +2730,14 @@ function couponState(id){
 function renderCouponMarketOptions(category,items,id,state){
  const button=(x,label=x.label)=>`<button type="button" class="coupon-option" aria-pressed="${state.selected.includes(x.key)}" data-coupon-match="${attrs(id)}" data-coupon-key="${attrs(x.key)}"><span>${esc(label)}</span><b>${oddsFmt(x.odds)}</b></button>`;
  const split=x=>{const i=x.label.lastIndexOf(' · ');return i<0?[x.label,x.label]:[x.label.slice(0,i),x.label.slice(i+3)];};
+ if(category==='Doğru skor'){
+  const score=x=>x.key.split(':').slice(1).map(Number);
+  const sets=[['Kırmızı galibiyeti','red',(r,w)=>r>w],['Beraberlik','draw',(r,w)=>r===w],['Beyaz galibiyeti','white',(r,w)=>w>r]];
+  return sets.map(([title,color,filter])=>{
+   const rows=items.filter(x=>filter(...score(x))).sort((a,b)=>{const [ar,aw]=score(a),[br,bw]=score(b);return ar+aw-br-bw||ar-br||aw-bw;});
+   return rows.length?`<div class="szf-score-market" data-score-color="${color}"><h5>${esc(title)}</h5><div class="szf-score-market-options">${rows.map(x=>{const [r,w]=score(x);return button(x,r+' - '+w);}).join('')}</div></div>`:'';
+  }).join('');
+ }
  if(category==='Maçın adamı')return [...items].sort((a,b)=>split(a)[0].localeCompare(split(b)[0],'tr')).map(x=>button(x,split(x)[0])).join('');
  if(category!=='Oyuncu'&&category!=='Kaleci')return items.map(x=>button(x)).join('');
  const byActor=new Map();

@@ -1613,3 +1613,13 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .coupon-market .szf-player-market-options{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 .coupon-market .szf-player-market-options .coupon-option{min-height:38px;padding:7px 10px}
 .coupon-market .szf-market-options[data-market-category="Oyuncu"],.coupon-market .szf-market-options[data-market-category="Kaleci"]{gap:12px}
+
+/* v367: doğru skor sonuç grupları */
+.coupon-market .szf-market-options[data-market-category="Doğru skor"]{grid-template-columns:minmax(0,1fr);gap:12px}
+.coupon-market .szf-score-market{border:1px solid #ffffff20;border-radius:9px;padding:9px;background:#ffffff04;min-width:0}
+.coupon-market .szf-score-market h5{margin:0 0 8px;padding:6px 8px;border-radius:5px;font-size:.9rem;font-weight:800}
+.coupon-market .szf-score-market[data-score-color="red"] h5{background:#a8323e;color:#fff}
+.coupon-market .szf-score-market[data-score-color="draw"] h5{background:#46554e;color:#fff}
+.coupon-market .szf-score-market[data-score-color="white"] h5{background:#e9eeeb;color:#17261e}
+.coupon-market .szf-score-market-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.coupon-market .szf-score-market-options .coupon-option{min-height:38px;padding:7px 10px}

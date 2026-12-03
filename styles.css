@@ -1631,3 +1631,14 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .szf-score-picker-teams select{width:100%;min-height:48px;font-size:1.3rem;font-weight:800;text-align:center;border:1px solid #ffffff40;border-radius:8px;background:#17271f;color:#fff}
 .szf-score-picker-teams .szf-score-red select{border-color:#a8323e}.szf-score-picker-teams .szf-score-white select{border-color:#e9eeeb}
 .szf-score-picker-quote{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:#ffffff09}.szf-score-picker-quote b{font-size:1.2rem}
+
+/* v373: kupon oranları ve sabit oran sütunu */
+.coupon-market .coupon-groups .coupon-option{display:grid;grid-template-columns:minmax(0,1fr) 60px;align-items:stretch;padding:0;gap:0;min-height:42px}
+.coupon-market .coupon-groups .coupon-option span{display:flex;align-items:center;padding:8px 7px;min-width:0}
+.coupon-market .coupon-groups .coupon-option b{box-sizing:border-box;width:60px;min-width:60px;max-width:60px;align-self:stretch;padding:5px 2px;font-variant-numeric:tabular-nums;font-size:clamp(.75rem,3.5vw,.95rem)}
+.coupon-market .coupon-selected{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.coupon-market .szf-coupon-leg{display:grid;grid-template-columns:minmax(0,1fr) 68px 34px;align-items:stretch;gap:0;border:1px solid #ffffff30;border-radius:8px;overflow:hidden;min-height:42px;background:#ffffff06}
+.coupon-market .szf-coupon-leg span{padding:9px;align-self:center;overflow-wrap:anywhere;font-size:.82rem}
+.coupon-market .szf-coupon-leg b{display:grid;place-items:center;border-left:1px solid #ffffff25;background:#ffffff09;font-variant-numeric:tabular-nums}
+.coupon-market .szf-coupon-leg button{margin:0;padding:0;min-width:0;border:0;border-left:1px solid #ffffff25;border-radius:0;font-size:1.15rem}
+.coupon-market .coupon-total b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

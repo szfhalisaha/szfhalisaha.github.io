@@ -2798,7 +2798,13 @@ async function loadCouponMarkets(id){
 async function toggleCouponLeg(id,key){
  const s=couponState(id);
  if(s.selected.includes(key))s.selected=s.selected.filter(k=>k!==key);
- else {if(s.selected.length===5)return toast('Bir kuponda en fazla 5 seçim olabilir.',true);s.selected=[...s.selected,key];}
+ else {
+  const goalGroup=k=>{const t=k.split(':')[0];return ['over','under'].includes(t)?'total':['ro','ru'].includes(t)?'red_total':['wo','wu'].includes(t)?'white_total':null;};
+  const group=goalGroup(key);
+  const remaining=group?s.selected.filter(k=>goalGroup(k)!==group):s.selected;
+  if(remaining.length===5)return toast('Bir kuponda en fazla 5 seçim olabilir.',true);
+  s.selected=[...remaining,key];
+ }
  const version=++s.version;
  s.error='';s.quote=null;render();
  if(!s.selected.length)return;

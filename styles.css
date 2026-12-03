@@ -1606,3 +1606,10 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 
 /* Tahmin Ligi v364 */
 .coupon-market .szf-all-markets{padding:0;border:0;background:transparent}.coupon-market .coupon-groups{display:grid;gap:8px}.coupon-market .coupon-groups>details{border:1px solid #ffffff20;border-radius:10px;padding:10px;background:#ffffff05}.coupon-market .coupon-groups summary{cursor:pointer;font-weight:700}.coupon-market .coupon-groups summary small{float:right;opacity:.7}.coupon-market .szf-market-options[data-market-category="Oyuncu"],.coupon-market .szf-market-options[data-market-category="Kaleci"],.coupon-market .szf-market-options[data-market-category="Maçın adamı"]{grid-template-columns:1fr}.coupon-market .szf-market-options[data-market-category="Doğru skor"]{grid-template-columns:repeat(2,minmax(0,1fr))}.coupon-market .coupon-option{min-height:42px}.coupon-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.coupon-tabs button{padding:8px 4px;white-space:nowrap;font-size:.8rem}
+
+/* Tahmin Ligi v366: oyuncu başına seçenekler */
+.coupon-market .szf-player-market{padding:9px;border:1px solid #ffffff20;border-radius:9px;background:#ffffff04;min-width:0}
+.coupon-market .szf-player-market h5{font-size:.95rem;font-weight:800;margin:0 0 8px;padding:0 3px;color:inherit}
+.coupon-market .szf-player-market-options{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.coupon-market .szf-player-market-options .coupon-option{min-height:38px;padding:7px 10px}
+.coupon-market .szf-market-options[data-market-category="Oyuncu"],.coupon-market .szf-market-options[data-market-category="Kaleci"]{gap:12px}

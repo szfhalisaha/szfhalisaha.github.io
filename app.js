@@ -2753,7 +2753,7 @@ function renderLeague(){
   const order=['Maç sonucu','Toplam gol','Takım golü','İlk yarı sonucu','Penaltı','Galibiyet farkı','Doğru skor','Oyuncu','Kaleci','Maçın adamı'];
   if(groups['İlk yarı sonucu'])groups['İlk yarı sonucu'].sort((a,b)=>['half:red','half:draw','half:white'].indexOf(a.key)-['half:red','half:draw','half:white'].indexOf(b.key));
   if(groups['Penaltı'])groups['Penaltı'].sort((a,b)=>['penalty:yes','penalty:no'].indexOf(a.key)-['penalty:yes','penalty:no'].indexOf(b.key));
-  const lineSort=(a,b)=>{const ak=a.key.split(':'),bk=b.key.split(':');return Number(ak[1]||0)-Number(bk[1]||0)||Number(ak[2]||0)-Number(bk[2]||0)||a.key.localeCompare(b.key);};
+  const lineSort=(a,b)=>{const ak=a.key.split(':'),bk=b.key.split(':');const side=t=>['under','ru','wu'].includes(t)?0:['over','ro','wo'].includes(t)?1:0;return Number(ak[1]||0)-Number(bk[1]||0)||Number(ak[2]||0)-Number(bk[2]||0)||side(ak[0])-side(bk[0])||a.key.localeCompare(b.key);};
   for(const c of ['Toplam gol','Takım golü','Doğru skor','Galibiyet farkı'])if(groups[c])groups[c].sort((a,b)=>c==='Takım golü'?(a.key[0].localeCompare(b.key[0])||lineSort(a,b)):lineSort(a,b));
   const selection=s.selected.map(k=>s.markets?.find(x=>x.key===k)).filter(Boolean);
   return `<div class="match-panel coupon-market"><h4>${esc(matchTitleInfo(m.title).title||m.title)}</h4>

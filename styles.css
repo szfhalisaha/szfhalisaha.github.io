@@ -1623,3 +1623,11 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .coupon-market .szf-score-market[data-score-color="white"] h5{background:#e9eeeb;color:#17261e}
 .coupon-market .szf-score-market-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .coupon-market .szf-score-market-options .coupon-option{min-height:38px;padding:7px 10px}
+
+/* v371: iki takım için seçilebilir skor */
+.coupon-market .szf-score-picker{display:grid;gap:12px;padding:12px;border:1px solid #ffffff24;border-radius:10px;background:#ffffff05}
+.szf-score-picker-teams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.szf-score-picker-teams label{display:grid;gap:7px;text-align:center;font-weight:700;font-size:.9rem}
+.szf-score-picker-teams select{width:100%;min-height:48px;font-size:1.3rem;font-weight:800;text-align:center;border:1px solid #ffffff40;border-radius:8px;background:#17271f;color:#fff}
+.szf-score-picker-teams .szf-score-red select{border-color:#a8323e}.szf-score-picker-teams .szf-score-white select{border-color:#e9eeeb}
+.szf-score-picker-quote{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:#ffffff09}.szf-score-picker-quote b{font-size:1.2rem}

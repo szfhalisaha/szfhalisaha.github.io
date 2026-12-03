@@ -2800,7 +2800,7 @@ async function toggleCouponLeg(id,key){
  const s=couponState(id);
  if(s.selected.includes(key))s.selected=s.selected.filter(k=>k!==key);
  else {
-  const goalGroup=k=>{const t=k.split(':')[0];return ['over','under'].includes(t)?'total':['ro','ru'].includes(t)?'red_total':['wo','wu'].includes(t)?'white_total':t==='score'?'score':null;};
+  const goalGroup=k=>{const t=k.split(':')[0];return ['over','under'].includes(t)?'total':['ro','ru'].includes(t)?'red_total':['wo','wu'].includes(t)?'white_total':['red','white','draw','rd','wd','rw'].includes(t)?'result':['rm','wm'].includes(t)?'margin':['score','half','penalty','mvp'].includes(t)?t:null;};
   const group=goalGroup(key);
   const remaining=group?s.selected.filter(k=>goalGroup(k)!==group):s.selected;
   if(remaining.length===5)return toast('Bir kuponda en fazla 5 seçim olabilir.',true);

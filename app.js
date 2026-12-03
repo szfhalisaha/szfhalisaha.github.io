@@ -2731,12 +2731,13 @@ function renderCouponMarketOptions(category,items,id,state){
  const button=(x,label=x.label)=>`<button type="button" class="coupon-option" aria-pressed="${state.selected.includes(x.key)}" data-coupon-match="${attrs(id)}" data-coupon-key="${attrs(x.key)}"><span>${esc(label)}</span><b>${oddsFmt(x.odds)}</b></button>`;
  const split=x=>{const i=x.label.lastIndexOf(' · ');return i<0?[x.label,x.label]:[x.label.slice(0,i),x.label.slice(i+3)];};
  if(category==='Doğru skor'){
-  const score=x=>x.key.split(':').slice(1).map(Number);
-  const sets=[['Kırmızı galibiyeti','red',(r,w)=>r>w],['Beraberlik','draw',(r,w)=>r===w],['Beyaz galibiyeti','white',(r,w)=>w>r]];
-  return sets.map(([title,color,filter])=>{
-   const rows=items.filter(x=>filter(...score(x))).sort((a,b)=>{const [ar,aw]=score(a),[br,bw]=score(b);return ar+aw-br-bw||ar-br||aw-bw;});
-   return rows.length?`<div class="szf-score-market" data-score-color="${color}"><h5>${esc(title)}</h5><div class="szf-score-market-options">${rows.map(x=>{const [r,w]=score(x);return button(x,r+' - '+w);}).join('')}</div></div>`:'';
-  }).join('');
+  const selectedScore=state.selected.find(k=>k.startsWith('score:'))?.split(':').slice(1);
+  const red=state.scoreRed??selectedScore?.[0]??'',white=state.scoreWhite??selectedScore?.[1]??'';
+  const values=[...new Set(items.map(x=>Number(x.key.split(':')[1])))].sort((a,b)=>a-b);
+  const options=v=>'<option value="">Seç</option>'+values.map(n=>`<option value="${n}" ${String(n)===String(v)?'selected':''}>${n}</option>`).join('');
+  const pick=red!==''&&white!==''?items.find(x=>x.key===`score:${red}:${white}`):null;
+  const active=pick&&state.selected.includes(pick.key);
+  return `<div class="szf-score-picker"><div class="szf-score-picker-teams"><label class="szf-score-red">🔴 Kırmızı<select aria-label="Kırmızı gol sayısı" data-score-pick-red="${attrs(id)}">${options(red)}</select></label><strong>–</strong><label class="szf-score-white">⚪ Beyaz<select aria-label="Beyaz gol sayısı" data-score-pick-white="${attrs(id)}">${options(white)}</select></label></div><div class="szf-score-picker-quote"><span>${pick?'Doğru skor · '+esc(red)+' - '+esc(white):'İki takımın gol sayısını seç'}</span><b>${pick?oddsFmt(pick.odds):'—'}</b></div><button type="button" class="btn ${active?'ghost':'lime'}" ${pick?`data-coupon-match="${attrs(id)}" data-coupon-key="${attrs(pick.key)}"`:'disabled'}>${active?'Kupondan çıkar':'Kupona ekle'}</button></div>`;
  }
  if(category==='Maçın adamı')return [...items].sort((a,b)=>split(a)[0].localeCompare(split(b)[0],'tr')).map(x=>button(x,split(x)[0])).join('');
  if(category!=='Oyuncu'&&category!=='Kaleci')return items.map(x=>button(x)).join('');
@@ -2759,7 +2760,7 @@ function renderLeague(){
   return `<div class="match-panel coupon-market"><h4>${esc(matchTitleInfo(m.title).title||m.title)}</h4>
   <p class="soft">Maç başlangıcında kapanır · ${esc(new Intl.DateTimeFormat('tr-TR',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(m.match_date)))}</p>
   ${s.markets===null?`<p class="soft" role="status">${s.error?'Oranlar yüklenemedi.':'Oranlar yükleniyor…'}</p>${s.error?`<button class="btn small ghost" data-coupon-load="${id}">Tekrar dene</button>`:''} `:s.markets.length===0?`<p class="soft">Oranlar takımlar kurulduğunda açılır.</p><button class="btn small ghost" data-coupon-load="${id}">Yenile</button>`:`
-  <div class="szf-odds-overview">${['Kırmızılar kazanır','Beraberlik','Beyazlar kazanır'].map(label=>(groups['Maç sonucu']||[]).find(x=>x.label.trim().toLocaleLowerCase('tr-TR')===label.toLocaleLowerCase('tr-TR'))).filter(Boolean).map(x=>`<button type="button" class="coupon-option szf-odds-quick" data-result-color="${x.label.startsWith('Kırmızı')?'red':x.label.startsWith('Beyaz')?'white':'draw'}" aria-pressed="${s.selected.includes(x.key)}" data-coupon-match="${id}" data-coupon-key="${attrs(x.key)}"><b>${oddsFmt(x.odds)}</b><span>${esc(x.label)}</span></button>`).join('')}</div><div class="szf-all-markets"><div class="coupon-groups">${order.filter(c=>c!=='Maç sonucu'&&groups[c]?.length).map(c=>`<details data-coupon-group="${id}|${attrs(c)}" ${(s.openGroups||['Toplam gol']).includes(c)?'open':''}><summary>${esc(c)} <small>${groups[c].length}</small></summary><div class="coupon-options szf-market-options" data-market-category="${attrs(c)}">${renderCouponMarketOptions(c,groups[c],id,s)}</div></details>`).join('')}</div>
+  <div class="szf-odds-overview">${['Kırmızılar kazanır','Beraberlik','Beyazlar kazanır'].map(label=>(groups['Maç sonucu']||[]).find(x=>x.label.trim().toLocaleLowerCase('tr-TR')===label.toLocaleLowerCase('tr-TR'))).filter(Boolean).map(x=>`<button type="button" class="coupon-option szf-odds-quick" data-result-color="${x.label.startsWith('Kırmızı')?'red':x.label.startsWith('Beyaz')?'white':'draw'}" aria-pressed="${s.selected.includes(x.key)}" data-coupon-match="${id}" data-coupon-key="${attrs(x.key)}"><b>${oddsFmt(x.odds)}</b><span>${esc(x.label)}</span></button>`).join('')}</div><div class="szf-all-markets"><div class="coupon-groups">${order.filter(c=>c!=='Maç sonucu'&&groups[c]?.length).map(c=>`<details data-coupon-group="${id}|${attrs(c)}" ${(s.openGroups||['Toplam gol']).includes(c)?'open':''}><summary>${esc(c)} <small>${c==='Doğru skor'?'Skor seç':groups[c].length}</small></summary><div class="coupon-options szf-market-options" data-market-category="${attrs(c)}">${renderCouponMarketOptions(c,groups[c],id,s)}</div></details>`).join('')}</div>
   </div><div class="coupon-slip"><strong>Kupon · ${selection.length}/5 · ${selection.length>1?'Kombine':'Tekli'}</strong>
    ${selection.length?`<div class="coupon-selected">${selection.map(x=>`<button class="btn small ghost" data-coupon-match="${id}" data-coupon-key="${attrs(x.key)}" aria-label="${attrs(x.label)} seçimini kaldır">${esc(x.label)} ×</button>`).join('')}</div>`:'<p class="soft">Kupona başlamak için bir oran seç.</p>'}
    <label>Yatırılacak puan <input aria-label="Yatırılacak puan" type="number" class="text-input" min="50" step="0.1" data-coupon-amount="${id}" value="${attrs(s.stake)}"></label>
@@ -2799,7 +2800,7 @@ async function toggleCouponLeg(id,key){
  const s=couponState(id);
  if(s.selected.includes(key))s.selected=s.selected.filter(k=>k!==key);
  else {
-  const goalGroup=k=>{const t=k.split(':')[0];return ['over','under'].includes(t)?'total':['ro','ru'].includes(t)?'red_total':['wo','wu'].includes(t)?'white_total':null;};
+  const goalGroup=k=>{const t=k.split(':')[0];return ['over','under'].includes(t)?'total':['ro','ru'].includes(t)?'red_total':['wo','wu'].includes(t)?'white_total':t==='score'?'score':null;};
   const group=goalGroup(key);
   const remaining=group?s.selected.filter(k=>goalGroup(k)!==group):s.selected;
   if(remaining.length===5)return toast('Bir kuponda en fazla 5 seçim olabilir.',true);
@@ -3048,6 +3049,7 @@ function bindContent(){
  document.querySelectorAll('[data-assessment-select]').forEach(el=>el.addEventListener('click',()=>{weeklyIndex=Number(el.dataset.assessmentSelect);render()}));
  document.querySelectorAll('[data-assess]').forEach(el=>el.addEventListener('click',()=>submitAssessment(el.dataset.match,el.dataset.player,el.dataset.assess,Number(el.dataset.delta))));
  document.querySelectorAll('[data-coupon-load]').forEach(el=>el.addEventListener('click',()=>loadCouponMarkets(el.dataset.couponLoad)));
+ document.querySelectorAll('[data-score-pick-red],[data-score-pick-white]').forEach(el=>el.addEventListener('change',()=>{const red=el.hasAttribute('data-score-pick-red');const st=couponState(red?el.dataset.scorePickRed:el.dataset.scorePickWhite);if(red)st.scoreRed=el.value;else st.scoreWhite=el.value;render();}));
  document.querySelectorAll('[data-coupon-key]').forEach(el=>el.addEventListener('click',()=>toggleCouponLeg(el.dataset.couponMatch,el.dataset.couponKey)));
  document.querySelectorAll('[data-coupon-place]').forEach(el=>el.addEventListener('click',()=>placeCoupon(el.dataset.couponPlace)));
  document.querySelectorAll('[data-coupon-amount]').forEach(el=>el.addEventListener('input',()=>couponAmountChanged(el.dataset.couponAmount,el.value)));

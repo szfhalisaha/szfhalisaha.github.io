@@ -2756,7 +2756,7 @@ function renderLeague(){
  const tabs=[['pending','Devam Eden'],['won','Kazanan'],['lost','Kaybeden']];
  const bucket=x=>x.status==='void'?'won':x.status;
  const visible=all.filter(x=>bucket(x)===leagueHistoryTab);
- return sectionHead('🏆 Bahis Ligi','Yalnızca sanal puan. Gerçek para kullanılmaz.')+
+ return sectionHead('🏆 Tahmin Ligi','Yalnızca sanal puan. Gerçek para kullanılmaz.')+
  `<div class="league-wallet"><small>SANAL PUAN BAKİYESİ</small><h2>${pointsFmt(leagueWallet?.balance)} puan</h2><p>Başlangıç 100 · Sonuçlanan maçta oynayana +100, diğer oyunculara +50 · Minimum kupon 100</p></div>
  <h3>Açık maçlar</h3>${cards||'<p class="empty">Tahmine açık maç yok.</p>'}
  <h3>📋 Bahislerim</h3>
@@ -2817,7 +2817,7 @@ function render(){
    assessmentDrafts.set(String(scoreFocus.target),draft);
  }
  displayMode();
- const headings={home:'ANA SAYFA',players:'OYUNCULAR',ranking:'SIRALAMA',statistics:'İSTATİSTİKLER',teams:'TAKIM KUR',matches:'MAÇLAR',assessment:'OYUNCU DEĞERLENDİR',league:'BAHİS LİGİ',account:'HESABIM'};
+ const headings={home:'ANA SAYFA',players:'OYUNCULAR',ranking:'SIRALAMA',statistics:'İSTATİSTİKLER',teams:'TAKIM KUR',matches:'MAÇLAR',assessment:'OYUNCU DEĞERLENDİR',league:'TAHMİN LİGİ',account:'HESABIM'};
  $('crumbPage').textContent=selectedPlayer?'OYUNCU DETAY':headings[view];
  document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
  $('content').innerHTML=selectedPlayer?detail(currentCards().find(c=>c.id===selectedPlayer)):view==='home'?renderHome():view==='players'?renderPlayers():view==='ranking'?renderRanking():view==='statistics'?renderStatistics():view==='teams'?renderMatches():view==='matches'?renderMatches():view==='assessment'?renderAssessment():view==='league'?renderLeague():renderAccount();

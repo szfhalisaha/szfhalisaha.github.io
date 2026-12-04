@@ -1753,35 +1753,35 @@ function achievementData(c){
   });
  }).length;
  return [
-  {emoji:'⚽',name:'İlk Maç',value:stat.played,target:1,unit:'maç',description:'En az 1 tamamlanmış maçta oyna.'},
+  {emoji:'🏟️',name:'İlk Maç',value:stat.played,target:1,unit:'maç',description:'En az 1 tamamlanmış maçta oyna.'},
   {emoji:'🏅',name:'Deneyimli',value:stat.played,target:10,unit:'maç',description:'En az 10 tamamlanmış maçta oyna.'},
   {emoji:'🎖️',name:'Saha Müdavimi',value:stat.played,target:25,unit:'maç',description:'En az 25 tamamlanmış maçta oyna.'},
   {emoji:'⚽',name:'İlk Gol',value:goals,target:1,unit:'gol',description:'En az 1 normal gol at. Kendi kalene goller sayılmaz.'},
   {emoji:'🔥',name:'Golcü',value:goals,target:10,unit:'gol',description:'Maçlarda toplam en az 10 normal gol at. Kendi kalene attığın goller sayılmaz.'},
   {emoji:'🎯',name:'Keskin Nişancı',value:goals,target:25,unit:'gol',description:'Toplam en az 25 normal gol at.'},
   {emoji:'🤝',name:'İlk Asist',value:assists,target:1,unit:'asist',description:'En az 1 asist yap.'},
-  {emoji:'🎯',name:'Asist Ustası',value:assists,target:10,unit:'asist',description:'Maçlarda toplam en az 10 asist yap.'},
+  {emoji:'🅰️',name:'Asist Ustası',value:assists,target:10,unit:'asist',description:'Maçlarda toplam en az 10 asist yap.'},
   {emoji:'🧠',name:'Oyun Beyni',value:assists,target:25,unit:'asist',description:'Toplam en az 25 asist yap.'},
-  {emoji:'👑',name:'Maestro',value:assists,target:50,unit:'asist',description:'Toplam en az 50 asist yap.'},
+  {emoji:'🎻',name:'Maestro',value:assists,target:50,unit:'asist',description:'Toplam en az 50 asist yap.'},
   {emoji:'🥇',name:'İlk Zafer',value:stat.wins,target:1,unit:'galibiyet',description:'En az 1 tamamlanmış maç kazan.'},
   {emoji:'🏆',name:'Kazanan',value:stat.wins,target:10,unit:'galibiyet',description:'Son kaydedilen maç sonuçlarına göre en az 10 galibiyet kazan.'},
   {emoji:'⚔️',name:'Galibiyet Avcısı',value:stat.wins,target:25,unit:'galibiyet',description:'En az 25 tamamlanmış maç kazan.'},
   {emoji:'👑',name:'Şampiyon',value:stat.wins,target:50,unit:'galibiyet',description:'En az 50 tamamlanmış maç kazan.'},
-  {emoji:'👑',name:'Maçın Adamı',value:mvp,target:1,unit:'ödül',description:'Tamamlanmış Maçın Adamı oylamasında en az 1 kez seçil.'},
-  {emoji:'⚽',name:'Hat-Trick',value:topGoals,target:3,unit:'gol / maç',description:'Tek bir tamamlanmış maçta en az 3 normal gol at.'},
-  {emoji:'⚽',name:'Beşlik',value:topGoals,target:5,unit:'gol / maç',description:'Tek bir tamamlanmış maçta en az 5 normal gol at.'},
+  {emoji:'🏵️',name:'Maçın Adamı',value:mvp,target:1,unit:'ödül',description:'Tamamlanmış Maçın Adamı oylamasında en az 1 kez seçil.'},
+  {emoji:'🎩',name:'Hat-Trick',value:topGoals,target:3,unit:'gol / maç',description:'Tek bir tamamlanmış maçta en az 3 normal gol at.'},
+  {emoji:'5️⃣',name:'Beşlik',value:topGoals,target:5,unit:'gol / maç',description:'Tek bir tamamlanmış maçta en az 5 normal gol at.'},
   {emoji:'🪄',name:'Oyun Kurucu',value:topAssists,target:3,unit:'asist / maç',description:'Tek bir tamamlanmış maçta en az 3 asist yap.'},
   {emoji:'🎼',name:'Orkestra Şefi',value:topAssists,target:5,unit:'asist / maç',description:'Tek bir tamamlanmış maçta en az 5 asist yap.'},
-  {emoji:'🔥',name:'Formda',value:streak.best,target:3,unit:'galibiyetlik seri',description:'Art arda 3 galibiyet kazan. Katılmadığın haftalar seriyi bozmaz.'},
+  {emoji:'📈',name:'Formda',value:streak.best,target:3,unit:'galibiyetlik seri',description:'Art arda 3 galibiyet kazan. Katılmadığın haftalar seriyi bozmaz.'},
   {emoji:'⚡',name:'Durdurulamaz',value:streak.best,target:5,unit:'galibiyetlik seri',description:'Art arda 5 galibiyet kazan. Katılmadığın haftalar seriyi bozmaz.'},
-  {emoji:'👑',name:'Yenilmez',value:streak.best,target:10,unit:'galibiyetlik seri',description:'Art arda 10 galibiyet kazan. Katılmadığın haftalar seriyi bozmaz.'},
+  {emoji:'🛡️',name:'Yenilmez',value:streak.best,target:10,unit:'galibiyetlik seri',description:'Art arda 10 galibiyet kazan. Katılmadığın haftalar seriyi bozmaz.'},
   {emoji:'⭐',name:'Yıldız Oyuncu',value:mvp,target:3,unit:'ödül',description:'3 ayrı maçta Maçın Adamı seçil.'},
   {emoji:'🌟',name:'Süperstar',value:mvp,target:5,unit:'ödül',description:'5 ayrı maçta Maçın Adamı seçil.'},
   {emoji:'🐐',name:'Efsanelerin Efsanesi',value:mvp,target:10,unit:'ödül',description:'10 ayrı maçta Maçın Adamı seçil.'},
-  {emoji:'🧱',name:'Demir Adam',value:stat.played,target:50,unit:'maç',description:'En az 50 tamamlanmış maçta oyna.'},
+  {emoji:'🦾',name:'Demir Adam',value:stat.played,target:50,unit:'maç',description:'En az 50 tamamlanmış maçta oyna.'},
   {emoji:'🚀',name:'Gol Makinesi',value:goals,target:50,unit:'gol',description:'Toplam en az 50 normal gol at.'},
   {emoji:'💯',name:'Efsane',value:stat.played,target:100,unit:'maç',description:'Toplam 100 tamamlanmış maçta oyna.'},
-  ...(c.position==='KL'?[{emoji:'🧤',name:'File Bekçisi',value:pantherMatches,target:1,unit:'maç',description:'Kaleci olarak oynadığın en az 1 tamamlanmış maçta en fazla 4 gol ye. Skoru kayıtlı olmayan maçlar sayılmaz.'},{emoji:'🐆',name:'Panter',value:pantherMatches,target:3,unit:'maç',description:'Kaleci olarak oynadığın en az 3 tamamlanmış maçta en fazla 4 gol ye. Skoru kayıtlı olmayan maçlar sayılmaz.'},{emoji:'🧱',name:'Duvar',value:pantherMatches,target:5,unit:'maç',description:'Kaleci olarak oynadığın en az 5 tamamlanmış maçta en fazla 4 gol ye. Skoru kayıtlı olmayan maçlar sayılmaz.'},{emoji:'🧤',name:'Efsane Eldiven',value:pantherMatches,target:10,unit:'maç',description:'Kaleci olarak oynadığın en az 10 tamamlanmış maçta en fazla 4 gol ye. Skoru kayıtlı olmayan maçlar sayılmaz.'}]:[])
+  ...(c.position==='KL'?[{emoji:'🥅',name:'File Bekçisi',value:pantherMatches,target:1,unit:'maç',description:'Kaleci olarak oynadığın en az 1 tamamlanmış maçta en fazla 4 gol ye. Skoru kayıtlı olmayan maçlar sayılmaz.'},{emoji:'🐆',name:'Panter',value:pantherMatches,target:3,unit:'maç',description:'Kaleci olarak oynadığın en az 3 tamamlanmış maçta en fazla 4 gol ye. Skoru kayıtlı olmayan maçlar sayılmaz.'},{emoji:'🧱',name:'Duvar',value:pantherMatches,target:5,unit:'maç',description:'Kaleci olarak oynadığın en az 5 tamamlanmış maçta en fazla 4 gol ye. Skoru kayıtlı olmayan maçlar sayılmaz.'},{emoji:'🧤',name:'Efsane Eldiven',value:pantherMatches,target:10,unit:'maç',description:'Kaleci olarak oynadığın en az 10 tamamlanmış maçta en fazla 4 gol ye. Skoru kayıtlı olmayan maçlar sayılmaz.'}]:[])
  ];
 }
 
@@ -1858,7 +1858,7 @@ let szfProfileTab='stats';
 function detail(c){
  if(!c)return renderPlayers();
  const badges=achievementData(c),streak=playerStreakData(c.id);
- const renderProfileBadge=b=>{const unlocked=b.value>=b.target;return `<div class="szf-achievement ${unlocked?'unlocked':'locked'}" title="${attrs(b.name+': '+b.description)}" aria-label="${attrs(b.name+': '+b.description)}" tabindex="0"><div class="szf-achievement-icon">${unlocked?b.emoji:'🔒'}</div><div class="szf-achievement-name">${esc(b.name)}</div><div class="szf-achievement-progress">${b.name==="Hat-Trick"?"Tek maçta 3 gol":b.name==="Beşlik"?"Tek maçta 5 gol":b.name==="Oyun Kurucu"?"Tek maçta 3 asist":b.name==="Orkestra Şefi"?"Tek maçta 5 asist":`${Math.min(b.value,b.target)} / ${b.target} ${esc(b.unit)}`}</div></div>`};
+ const renderProfileBadge=b=>{const unlocked=b.value>=b.target;return `<div class="szf-achievement ${unlocked?'unlocked':'locked'}" title="${attrs(b.name+': '+b.description)}" aria-label="${attrs(b.name+': '+b.description)}" tabindex="0"><div class="szf-achievement-icon" style="position:relative;display:inline-block;align-self:center;line-height:1.2">${b.emoji}${unlocked?'':'<span aria-hidden="true" style="position:absolute;right:-7px;bottom:0;font-size:13px;filter:none">🔒</span>'}</div><div class="szf-achievement-name">${esc(b.name)}</div><div class="szf-achievement-progress">${b.name==="Hat-Trick"?"Tek maçta 3 gol":b.name==="Beşlik"?"Tek maçta 5 gol":b.name==="Oyun Kurucu"?"Tek maçta 3 asist":b.name==="Orkestra Şefi"?"Tek maçta 5 asist":`${Math.min(b.value,b.target)} / ${b.target} ${esc(b.unit)}`}</div></div>`};
  const last=streak.results.slice(-5);
  const history=last.length?last.map(r=>`<button type="button" data-match-scoreboard="${attrs(r.match_id)}" class="szf-result-pill ${r.outcome==='G'?'win':r.outcome==='M'?'loss':'draw'}" title="${attrs(matchDateText(r.date))} · Skor tabelasını aç">${r.outcome}</button>`).join(''):'<span class="soft">Henüz sonuçlanmış maç bulunmuyor.</span>';
  return `<div class="section-head"><button class="btn small ghost" data-back="1">← Oyunculara dön</button></div><div class="detail-layout"><div class="detail-sidebar"><div class="szf-jersey-switch" data-jersey-switch><div class="szf-jersey-front">${cardHTML(c,true)}</div><div class="szf-jersey-reverse">${szfJerseyBack(c)}</div></div><p class="szf-jersey-hint">Karta dokun · Formayı gör / karta dön</p></div><div class="szf-achievements"><h2>${esc(formatPersonName(c.display_name))}</h2><p class="soft">${esc(posName[c.position]||c.position)} · ${rankTier(c).toLocaleUpperCase('tr')} kart</p>

@@ -2836,7 +2836,7 @@ async function loadCouponMarkets(id,quiet=false){
  if(user?.id!==owner||couponBoard.get(id)!==s||s.marketEpoch!==epoch)return;
  s.busy=false;
  if(error){if(!quiet||couponMarketsVisible())s.error='Oranlar yüklenemedi: '+formatError(error);}
- else{s.markets=data?.markets||[];s.selected=[];s.quote=null;}
+ else{s.markets=data?.markets||[];s.selected=[];s.quote=null;s.accepted=null;}
  if(couponMarketsVisible())render();
 }
 async function toggleCouponLeg(id,key){
@@ -2851,11 +2851,18 @@ async function toggleCouponLeg(id,key){
  }
  const version=++s.version;
  s.error='';s.quote=null;render();
- if(!s.selected.length)return;
+ if(!s.selected.length){s.accepted=null;return;}
  let data,error;
  try{({data,error}=await db.rpc('szf_coupon_quote_v359',{m:id,keys:[...s.selected]}));}catch(e){error=e;}
  if(version!==s.version)return;
- if(error)s.error=/statement timeout|57014/i.test(formatError(error))?'Kupon hesaplanırken zaman aşımı oldu. Seçimi kaldırıp tekrar ekleyerek yeniden deneyebilirsin.':formatError(error);else s.quote=data;
+ if(error){
+  const message=formatError(error);
+  if(/çelişiyor|birleştirilemez|birleştiremezsin|yalnızca bir tahmin/i.test(message)){
+   const accepted=s.accepted;
+   s.selected=accepted?[...accepted.selected]:[];s.quote=accepted?.quote||null;s.error='';
+   toast(message+' · Son geçerli kupon korundu.',true);
+  }else s.error=/statement timeout|57014/i.test(message)?'Kupon hesaplanırken zaman aşımı oldu. Seçimi kaldırıp tekrar ekleyerek yeniden deneyebilirsin.':message;
+ }else{s.quote=data;s.accepted={selected:[...s.selected],quote:data};}
  render();
 }
 function couponAmountChanged(id,value){
@@ -2875,7 +2882,7 @@ async function refreshCouponCancellationRights(){
  if(!versions.error)for(const row of versions.data||[]){
   const id=String(row.match_id),revision=String(row.revision);
   if(couponRosterVersions.has(id)&&couponRosterVersions.get(id)!==revision){
-   const st=couponState(id);st.marketEpoch=(st.marketEpoch||0)+1;st.version++;st.markets=null;st.selected=[];st.quote=null;st.busy=false;st.error='';changed=true;
+   const st=couponState(id);st.marketEpoch=(st.marketEpoch||0)+1;st.version++;st.markets=null;st.selected=[];st.quote=null;st.accepted=null;st.busy=false;st.error='';changed=true;
   }
   couponRosterVersions.set(id,revision);
  }
@@ -2900,7 +2907,7 @@ async function placeCoupon(id){
  try{({error}=await db.rpc('szf_coupon_place_v359',{m:id,keys:quote.keys,amount:stake,quoted_odds:quote.odds}));}catch(e){error=e;}
  couponBusy=false;
  if(error){s.error=formatError(error);if(s.error.includes('Oran değişti')){s.quote=null;await loadCouponMarkets(id);}else render();return;}
- s.selected=[];s.quote=null;s.error='';s.version++;
+ s.selected=[];s.quote=null;s.accepted=null;s.error='';s.version++;
  leaguePageTab='coupons';leagueHistoryTab='pending';
  await loadLeagueData();render();toast('Kupon kaydedildi.');
 }

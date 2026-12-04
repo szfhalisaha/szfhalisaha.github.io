@@ -2748,7 +2748,7 @@ function renderCouponMarketOptions(category,items,id,state){
 }
 function renderLeague(){
  const leagueTitles=['Bahis Baronu','Oran Mafyası','Kupon Kurdu','Risk Tüccarı','Tahmin Fedaisi'];
- const rows=leagueStandings.map((w,i)=>`<div class="league-rank ${i<5?'league-podium league-podium-'+(i+1):''}"><span>${i+1}.</span><div class="league-rank-person"><strong>${esc(formatPersonName(w.display_name||'Oyuncu'))}</strong>${leagueTitles[i]?`<small class="league-rank-title">${['👑','🕶️','🐺','🎩','🔫'][i]} ${leagueTitles[i]}</small>`:''}</div><b>${pointsFmt(w.balance)} puan</b></div>`).join('');
+ const rows=leagueStandings.map((w,i)=>`<div class="league-rank ${i<5?'league-podium league-podium-'+(i+1):''}"><span>${i+1}.</span><div class="league-rank-person"><strong>${esc(formatPersonName(w.display_name||'Oyuncu'))}</strong>${leagueTitles[i]?`<small class="league-rank-title">${['👑','🕶️','🐺','🎩','🔫'][i]} ${leagueTitles[i]}</small>`:''}</div><b>${Math.round(Number(w.balance||0)/10).toLocaleString('tr-TR')} puan</b></div>`).join('');
  const matches=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now());
  const cards=leaguePageTab==='active'?matches.map(m=>{
   const id=m.id,s=couponState(id);

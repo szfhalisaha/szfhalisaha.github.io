@@ -2833,7 +2833,8 @@ function renderCouponMarketOptions(category,items,id,state){
  const byActor=new Map();
  for(const x of items){const actor=x.key.slice(x.key.indexOf(':')+1);if(!byActor.has(actor))byActor.set(actor,{name:split(x)[0],items:[]});byActor.get(actor).items.push(x);}
  const order=category==='Oyuncu'?['g1','g2','g3','a1','a2','a3','ga']:['ku2','ko2','ku4','ko4','ku6','ko6','clean'];
- return [...byActor.values()].sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(p=>`<div class="szf-player-market"><h5>${esc(p.name)}</h5><div class="szf-player-market-options">${p.items.sort((a,b)=>order.indexOf(a.key.split(':')[0])-order.indexOf(b.key.split(':')[0])).map(x=>{const label=split(x)[1];return button(x,label.charAt(0).toLocaleUpperCase('tr')+label.slice(1));}).join('')}</div></div>`).join('');
+ const contributionOdds=p=>Number(p.items.find(x=>x.key.startsWith('ga:'))?.odds)||0;
+ return [...byActor.values()].sort((a,b)=>(category==='Oyuncu'?contributionOdds(b)-contributionOdds(a):0)||a.name.localeCompare(b.name,'tr')).map(p=>`<div class="szf-player-market"><h5>${esc(p.name)}</h5><div class="szf-player-market-options">${p.items.sort((a,b)=>order.indexOf(a.key.split(':')[0])-order.indexOf(b.key.split(':')[0])).map(x=>{const label=split(x)[1];return button(x,label.charAt(0).toLocaleUpperCase('tr')+label.slice(1));}).join('')}</div></div>`).join('');
 }
 function renderLeague(){
  const leagueTitles=['Bahis Baronu','Oran Mafyası','Kupon Kurdu','Risk Tüccarı','Tahmin Fedaisi'];

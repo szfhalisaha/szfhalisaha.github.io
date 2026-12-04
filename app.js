@@ -2769,7 +2769,7 @@ function renderLeague(){
    <label>Kullanılacak puan <input aria-label="Kullanılacak puan" type="number" class="text-input" min="50" step="0.1" data-coupon-amount="${id}" value="${attrs(s.stake)}"></label>
    <button class="btn small ghost" data-coupon-all="${id}">Tüm puanlar</button>
    <div class="coupon-total"><span>Toplam oran <b>${displayedOdds!==null?oddsFmt(displayedOdds):'—'}</b></span><span>Olası puan kazancı <b data-coupon-total="${id}">${displayedOdds!==null?pointsFmt(Math.round(Number(s.stake)*10*displayedOdds))+' puan':'—'}</b></span></div>${selection.length&&!s.quote&&!s.error?'<p class="soft" role="status">Kupon kontrol ediliyor…</p>':''}
-   <button type="button" class="btn small lime" data-coupon-place="${id}" ${s.quote&&!couponBusy?'':'disabled'}>Kuponu kaydet</button>
+   <button type="button" class="btn small lime" data-coupon-place="${id}" ${s.quote&&!couponBusy?'':'disabled'}>Kuponu kaydet</button><p class="soft szf-coupon-lock-note">Kaydedilen kuponlar değiştirilemez veya iptal edilemez.</p>
   </div>`}
   ${s.error?`<p class="coupon-error" role="alert">${esc(s.error)}</p>`:''}</div>`;
  }).join(''):'';
@@ -2836,6 +2836,7 @@ async function placeCoupon(id){
  const s=couponState(id),stake=Math.round(Number(s.stake)*10),quote=s.quote;
  if(couponBusy||!quote)return;
  if(!Number.isSafeInteger(stake)||stake<500||stake>Number(leagueWallet?.balance||0))return toast('En az 50 puan gir ve bakiyeni aşma.',true);
+ if(!confirm('Kuponu kaydetmek istediğine emin misin? Kaydettikten sonra seçimleri, oranı ve kullanılan puanı değiştiremez veya kuponu iptal edemezsin.'))return;
  couponBusy=true;render();
  const {error}=await db.rpc('szf_coupon_place_v359',{m:id,keys:quote.keys,amount:stake,quoted_odds:quote.odds});
  couponBusy=false;

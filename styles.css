@@ -1659,3 +1659,25 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .league-podium-2 .league-rank-title{color:#d5dce5}
 .league-podium-3 .league-rank-title{color:#dcaa86}
 .szf-league-tab-panel .league-rank>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* v381: kupon geçmişi */
+.szf-history-list{display:grid;gap:16px;margin-top:16px}
+.szf-history-day{display:grid;gap:8px}
+.szf-history-date{display:flex;align-items:center;justify-content:space-between;padding:0 2px;font-size:.9rem}
+.szf-history-date small{color:#a0b5a8;font-weight:500;font-size:.75rem}
+.szf-history-card{border:1px solid #ffffff25;border-radius:12px;background:#14241b;overflow:hidden;--history-status:#e6c67e}
+.szf-history-card[data-history-status=won]{--history-status:#b9ee56}
+.szf-history-card[data-history-status=lost]{--history-status:#ff9398}
+.szf-history-card[data-history-status=void]{--history-status:#b8cad7}
+.szf-history-head{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #ffffff12}
+.szf-history-head>small{color:#a6b9ad;font-size:.75rem}
+.szf-history-status{color:var(--history-status);font-size:.8rem;white-space:nowrap}
+.szf-history-picks{padding:10px 12px;display:grid;gap:8px;font-size:.9rem;font-weight:600}
+.szf-history-picks>div{display:flex;gap:8px;align-items:baseline;overflow-wrap:anywhere}
+.szf-history-dot{flex:0 0 5px;height:5px;border-radius:50%;background:#91a99a;align-self:center}
+.szf-history-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #ffffff18;background:#ffffff04;padding:11px 8px;gap:0}
+.szf-history-metrics>div{display:flex;flex-direction:column;gap:5px;text-align:center;min-width:0;padding:0 3px}
+.szf-history-metrics>div+div{border-left:1px solid #ffffff20}
+.szf-history-metrics small{font-size:clamp(.62rem,2.8vw,.75rem);color:#a6b9ad;line-height:1.2}
+.szf-history-metrics b{font-size:1.05rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.szf-history-return{color:var(--history-status)}

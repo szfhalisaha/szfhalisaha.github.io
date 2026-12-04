@@ -2747,8 +2747,8 @@ function renderCouponMarketOptions(category,items,id,state){
  return [...byActor.values()].sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(p=>`<div class="szf-player-market"><h5>${esc(p.name)}</h5><div class="szf-player-market-options">${p.items.sort((a,b)=>order.indexOf(a.key.split(':')[0])-order.indexOf(b.key.split(':')[0])).map(x=>{const label=split(x)[1];return button(x,label.charAt(0).toLocaleUpperCase('tr')+label.slice(1));}).join('')}</div></div>`).join('');
 }
 function renderLeague(){
- const leagueTitles=['Bahis Baronu','Skor Kâhini','Tahmin Kurdu','Skor Avcısı','Saha Dedektifi'];
- const rows=leagueStandings.map((w,i)=>`<div class="league-rank ${i<5?'league-podium league-podium-'+(i+1):''}"><span>${i+1}.</span><div class="league-rank-person"><strong>${esc(formatPersonName(w.display_name||'Oyuncu'))}</strong>${leagueTitles[i]?`<small class="league-rank-title">${['👑','🔮','🐺','🎯','🔍'][i]} ${leagueTitles[i]}</small>`:''}</div><b>${pointsFmt(w.balance)} puan</b></div>`).join('');
+ const leagueTitles=['Bahis Baronu','Oran Mafyası','Kupon Kurdu','Risk Tüccarı','Tahmin Fedaisi'];
+ const rows=leagueStandings.map((w,i)=>`<div class="league-rank ${i<5?'league-podium league-podium-'+(i+1):''}"><span>${i+1}.</span><div class="league-rank-person"><strong>${esc(formatPersonName(w.display_name||'Oyuncu'))}</strong>${leagueTitles[i]?`<small class="league-rank-title">${['👑','🕶️','🐺','🎩','🔫'][i]} ${leagueTitles[i]}</small>`:''}</div><b>${pointsFmt(w.balance)} puan</b></div>`).join('');
  const matches=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now());
  const cards=leaguePageTab==='active'?matches.map(m=>{
   const id=m.id,s=couponState(id),groups=Object.groupBy?Object.groupBy(s.markets||[],x=>x.category):(s.markets||[]).reduce((a,x)=>((a[x.category]??=[]).push(x),a),{});

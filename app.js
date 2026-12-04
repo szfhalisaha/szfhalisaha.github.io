@@ -2835,7 +2835,7 @@ function renderCouponMarketOptions(category,items,id,state){
  if(category!=='Oyuncu'&&category!=='Kaleci')return items.map(x=>button(x)).join('');
  const byActor=new Map();
  for(const x of items){const actor=x.key.slice(x.key.indexOf(':')+1);if(!byActor.has(actor))byActor.set(actor,{name:split(x)[0],items:[]});byActor.get(actor).items.push(x);}
- const order=category==='Oyuncu'?['g1','g2','g3','a1','a2','a3','ga']:['ku2','ko2','ku4','ko4','ku6','ko6','clean'];
+ const order=category==='Oyuncu'?['g1','g2','g3','a1','a2','a3','ga']:['g1','g2','a1','a2','ku2','ko2','ku4','ko4','ku6','ko6','clean'];
  const contributionOdds=p=>{const odds=Number(p.items.find(x=>x.key.startsWith('ga:'))?.odds);return Number.isFinite(odds)&&odds>0?odds:Infinity;};
  return [...byActor.values()].sort((a,b)=>(category==='Oyuncu'?contributionOdds(a)-contributionOdds(b):0)||a.name.localeCompare(b.name,'tr')).map(p=>`<div class="szf-player-market"><h5>${esc(p.name)}</h5><div class="szf-player-market-options">${p.items.sort((a,b)=>order.indexOf(a.key.split(':')[0])-order.indexOf(b.key.split(':')[0])).map(x=>{const label=split(x)[1];return button(x,label.charAt(0).toLocaleUpperCase('tr')+label.slice(1));}).join('')}</div></div>`).join('');
 }
@@ -2845,8 +2845,11 @@ function renderLeague(){
  const matches=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now());
  const cards=leaguePageTab==='active'?matches.map(m=>{
   const id=m.id,s=couponState(id),blocked=couponBlockedKeys(id,s);
-  const marketCategory=x=>String(x.key).startsWith('period:')?'En Fazla Gol Atılan Yarı':x.category;
-  const groups=(s.markets||[]).reduce((a,x)=>((a[marketCategory(x)]??=[]).push(x),a),Object.create(null));
+  const marketActor=x=>String(x.key).slice(String(x.key).indexOf(':')+1);
+  const keeperActors=new Set((s.markets||[]).filter(x=>x.category==='Kaleci').map(marketActor));
+  const isKeeperPlayerMarket=x=>x.category==='Oyuncu'&&keeperActors.has(marketActor(x));
+  const marketCategory=x=>String(x.key).startsWith('period:')?'En Fazla Gol Atılan Yarı':isKeeperPlayerMarket(x)?'Kaleci':x.category;
+  const groups=(s.markets||[]).filter(x=>!isKeeperPlayerMarket(x)||/^[ga][12]:/.test(x.key)).reduce((a,x)=>((a[marketCategory(x)]??=[]).push(x),a),Object.create(null));
   const order=['Maç sonucu','Toplam gol','Takım golü','İlk yarı sonucu','İlk yarı / Maç sonucu','En Fazla Gol Atılan Yarı','İlk golü atan takım','Son golü atan takım','Penaltı','Kendi kalesine gol','Galibiyet farkı','Maç skoru','Oyuncu','Kaleci','Maçın adamı'];
   for(const category of Object.keys(groups))if(!order.includes(category))order.push(category);
   if(groups['İlk yarı sonucu'])groups['İlk yarı sonucu'].sort((a,b)=>['half:red','half:draw','half:white'].indexOf(a.key)-['half:red','half:draw','half:white'].indexOf(b.key));

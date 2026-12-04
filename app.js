@@ -1255,6 +1255,8 @@ function szfPreviewPaper(match){
  const columnists=szfSportsWriters;
  const index=new Date(match.match_date).getDate()%10;
  const writerNames=szfRotatingWriters(match,columnists)||[columnists[index],columnists[(index+3)%10],columnists[(index+7)%10]];
+ const harshEdition=String(match.id)==='44e19438-5012-4879-a2a0-78cf7865c793';
+ if(harshEdition&&!writerNames.includes('Ahmet Çakmaz'))writerNames[0]='Ahmet Çakmaz';
  // Rekor haberinde geçen oyuncuları köşe yazılarında tekrar etmeyelim.
  const mentioned=new Set([...statsNames,...stars.map(p=>name(p).toLocaleLowerCase('tr-TR'))]);
  const eligible=roster.filter(p=>!mentioned.has(name(p).toLocaleLowerCase('tr-TR')));
@@ -1286,7 +1288,7 @@ function szfPreviewPaper(match){
   return facts[turn%facts.length]+' '+pool[turn%pool.length];
  };
  const engin=roster.find(p=>/^Engin/i.test(name(p)))||cards.filter(c=>/^Engin/i.test(c.display_name||'')).map(c=>({id:c.id,name:c.display_name}))[0];
- const writers=writerNames.map((w,i)=>{if(w==='Ahmet Çakmaz'&&new Date(match.match_date).getTime()>=Date.parse('2026-11-29T00:00:00+03:00')&&new Date(match.match_date).getTime()<Date.parse('2026-12-02T00:00:00+03:00')){const bedirhan=roster.find(p=>/^Bedirhan/i.test(name(p)));if(bedirhan){subjects[i]=bedirhan;return [w,writerComment(w,bedirhan,i)];}}if(w==='Mehmet Demirgöl'){const replacement=columnists.find(x=>!writerNames.includes(x)&&x!=='Mehmet Demirgöl');if(engin)subjects[i]=engin;return [replacement,writerComment(replacement,engin||subjects[i]||null,i)];}return [w,writerComment(w,subjects[i]||null,i)];});
+ const writers=writerNames.map((w,i)=>{if(harshEdition&&w==='Ahmet Çakmaz'){const target=roster.find(p=>/^Necati\b/i.test(name(p)))||subjects[i]||roster[0];if(target){subjects[i]=target;return [w,`Bak kardeşim, ${name(target)}! Orta sahada topu ayağına alınca düşünmek için belediyeden ruhsat mı bekleyeceksin? Biraz tempo, biraz cesaret! Pası verdikten sonra da hareket et. Halı saha burası, seyirci tribünde olur!`];}}if(w==='Ahmet Çakmaz'&&new Date(match.match_date).getTime()>=Date.parse('2026-11-29T00:00:00+03:00')&&new Date(match.match_date).getTime()<Date.parse('2026-12-02T00:00:00+03:00')){const bedirhan=roster.find(p=>/^Bedirhan/i.test(name(p)));if(bedirhan){subjects[i]=bedirhan;return [w,writerComment(w,bedirhan,i)];}}if(w==='Mehmet Demirgöl'){const replacement=columnists.find(x=>!writerNames.includes(x)&&x!=='Mehmet Demirgöl');if(engin)subjects[i]=engin;return [replacement,writerComment(replacement,engin||subjects[i]||null,i)];}return [w,writerComment(w,subjects[i]||null,i)];});
  // Kuliste, rekor/kilit/yazar bölümlerinde adı geçmeyen futbolcuları konuştur.
  const excluded=new Set([...mentioned,...subjects.map(p=>name(p).toLocaleLowerCase('tr-TR'))]);
  const fresh=roster.filter(p=>!excluded.has(name(p).toLocaleLowerCase('tr-TR')));

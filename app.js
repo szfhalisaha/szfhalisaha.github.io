@@ -2741,7 +2741,7 @@ function couponLegLabel(key,label,category){
 
 function couponPicksCompatible(keys,teams){
  if(keys.length>5||new Set(keys).size!==keys.length)return false;
- const seen=new Set(),actors=new Set(),picks=keys.map(k=>k.split(':'));
+ const seen=new Set(),actors=new Map(),picks=keys.map(k=>k.split(':'));
  const bounds={r:[0,24],w:[0,24],total:[0,48],rg:0,wg:0,ra:0,wa:0};
  let first=null,last=null,half=null,period=null,own=false,matchResult=null,margin=null,htft=false,standalone=false;
  for(const [t,v,v2] of picks){
@@ -2762,7 +2762,10 @@ function couponPicksCompatible(keys,teams){
   if(t==='htft')matchResult=v2;
   if(t==='first')first=v;if(t==='last')last=v;if(t==='period')period=v;if(t==='own'&&v==='yes')own=true;
   if(['g1','g2','g3','a1','a2','a3','ga','mvp','ku2','ko2','ku4','ko4','ku6','ko6','clean'].includes(t)){
-   const actor=v+':'+v2;if(actors.has(actor))return false;actors.add(actor);
+   const actor=v+':'+v2, family=/^g[123]$/.test(t)?'goal':/^a[123]$/.test(t)?'assist':'other';
+   const prior=actors.get(actor)||[];
+   if(prior.some(f=>f===family||f==='other'||family==='other'))return false;
+   actors.set(actor,[...prior,family]);
    const team=teams[actor];if(team!=='red'&&team!=='white')continue;
    const axis=team==='red'?'r':'w',opp=axis==='r'?'w':'r';
    if(/^g[123]$/.test(t))bounds[axis+'g']+=Number(t[1]);
@@ -2795,10 +2798,10 @@ function couponPicksCompatible(keys,teams){
 }
 function couponCandidateKeys(selected,key){
  const [kind,...actor]=key.split(':');
- const tier=/^g[123]$/.test(kind)?Number(kind[1]):0;
+ const tier=/^[ga][123]$/.test(kind)?Number(kind[1]):0;
  const actorKey=actor.join(':');
  if(tier&&actorKey){
-  const existing=selected.filter(k=>/^g[123]:/.test(k)&&k.slice(k.indexOf(':')+1)===actorKey);
+  const existing=selected.filter(k=>/^[ga][123]:/.test(k)&&k[0]===kind[0]&&k.slice(k.indexOf(':')+1)===actorKey);
   if(existing.some(k=>Number(k[1])>=tier))return null;
   return [...selected.filter(k=>!existing.includes(k)),key];
  }

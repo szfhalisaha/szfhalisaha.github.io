@@ -2739,7 +2739,7 @@ function renderCouponMarketOptions(category,items,id,state){
   const active=pick&&state.selected.includes(pick.key);
   return `<div class="szf-score-picker"><div class="szf-score-picker-teams"><label class="szf-score-red">🔴 Kırmızı<select aria-label="Kırmızı gol sayısı" data-score-pick-red="${attrs(id)}">${options(red)}</select></label><strong>–</strong><label class="szf-score-white">⚪ Beyaz<select aria-label="Beyaz gol sayısı" data-score-pick-white="${attrs(id)}">${options(white)}</select></label></div><div class="szf-score-picker-quote"><span>${pick?'Maç skoru · '+esc(red)+' - '+esc(white):'İki takımın gol sayısını seç'}</span><b>${pick?oddsFmt(pick.odds):'—'}</b></div><button type="button" class="btn ${active?'ghost':'lime'}" ${pick?`data-coupon-match="${attrs(id)}" data-coupon-key="${attrs(pick.key)}"`:'disabled'}>${active?'Kupondan çıkar':'Kupona ekle'}</button></div>`;
  }
- if(category==='Maçın adamı')return [...items].sort((a,b)=>split(a)[0].localeCompare(split(b)[0],'tr')).map(x=>button(x,split(x)[0])).join('');
+ if(category==='Maçın adamı')return [...items].sort((a,b)=>Number(a.odds)-Number(b.odds)||split(a)[0].localeCompare(split(b)[0],'tr')).map(x=>button(x,split(x)[0])).join('');
  if(category!=='Oyuncu'&&category!=='Kaleci')return items.map(x=>button(x)).join('');
  const byActor=new Map();
  for(const x of items){const actor=x.key.slice(x.key.indexOf(':')+1);if(!byActor.has(actor))byActor.set(actor,{name:split(x)[0],items:[]});byActor.get(actor).items.push(x);}

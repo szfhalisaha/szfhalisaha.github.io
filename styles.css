@@ -1683,3 +1683,5 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .szf-history-return{color:var(--history-status)}
 
 .szf-history-cancel{padding:10px 12px;border-top:1px solid #e6c67e44;background:#e6c67e0b}.szf-history-cancel p{font-size:.78rem;color:#e6c67e;line-height:1.45;margin:0 0 8px}.szf-history-cancel button{width:100%;border-color:#e6c67e66}.szf-coupon-lock-note{font-size:.75rem;line-height:1.4;margin:8px 0 0}
+
+.szf-history-picks>.szf-history-pick-row{display:grid;grid-template-columns:5px minmax(0,1fr) 64px;gap:8px;align-items:center}.szf-history-pick-label{min-width:0;overflow-wrap:anywhere}.szf-history-pick-odd{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:#b9ee56}

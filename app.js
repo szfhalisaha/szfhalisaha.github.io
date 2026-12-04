@@ -2720,7 +2720,7 @@ function renderMatches(){
  <p>Maç bilgileri değiştirildiğinde mevcut katılımcılar korunur.</p><div class="match-dialog-buttons"><button type="button" class="btn ghost" id="cancelMatchDialog">Vazgeç</button><button type="submit" id="matchSubmitButton" class="btn lime">Maçı oluştur ↗</button></div></form></dialog>`;
  return `<section class="matches-page">${header}${content}</section>${dialog}${rosterPickerMatch?`<dialog id="rosterPickerDialog" class="match-create-dialog roster-picker-dialog"><div class="match-dialog-head"><div><small>KADROYU TAMAMLA</small><h2>Oyuncu Ekle</h2><p>Oyuncu kartlarından seçerek maça ekle.</p></div><button class="btn small ghost" id="closeRosterPicker">✕</button></div><input id="rosterSearch" class="text-input" placeholder="Oyuncu ismi ara..." value="${attrs(rosterSearch)}"><div class="roster-picker-list">${rosterPickerItems()}</div><div class="guest-picker-section"><button type="button" class="btn ghost" id="toggleGuestPicker">＋ Anonim Oyuncu Ekle</button><div id="guestPickerFields" class="hidden"><p class="soft">Hesabı olmayan oyuncuyu maça ekle.</p><input id="pickerGuestName" class="text-input" maxlength="70" placeholder="Anonim oyuncunun adı"><label class="szf-guest-overall-label">Genel Puan (1–99) <input id="pickerGuestOverall" class="text-input szf-guest-overall" type="number" min="1" max="99" step="1" value="70" required></label><label>Forma no (isteğe bağlı)<input type="number" id="pickerGuestJersey" class="text-input" min="1" max="99" placeholder="—" /></label><select id="pickerGuestPosition" class="text-input"><option value="KL">Kaleci</option><option value="DEF">Defans</option><option value="ORT">Orta saha</option><option value="FOR">Forvet</option></select><button type="button" class="btn lime" id="submitPickerGuest">Anonim oyuncuyu ekle</button></div></div></dialog>`:''}`;
 }
-let leaguePageTab='active', leagueHistoryTab='pending', couponHistory=[], cancelableCoupons=new Set(), couponCancelBusy=false, couponBoard=new Map(), couponBusy=false;
+let leaguePageTab='active', leagueHistoryTab='pending', couponHistory=[], cancelableCoupons=new Set(), couponRosterVersions=new Map(), couponCancelBusy=false, couponBoard=new Map(), couponBusy=false;
 const pointsFmt=n=>(Number(n||0)/10).toLocaleString('tr-TR',{maximumFractionDigits:1});
 const oddsFmt=n=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
 function couponState(id){
@@ -2803,8 +2803,10 @@ function renderLeague(){
 }
 async function loadCouponMarkets(id){
  const s=couponState(id);if(s.busy)return;
+ const epoch=(s.marketEpoch||0)+1;s.marketEpoch=epoch;
  s.busy=true;s.error='';render();
  const {data,error}=await db.rpc('szf_coupon_quote_v359',{m:id,keys:null});
+ if(s.marketEpoch!==epoch)return;
  s.busy=false;
  if(error)s.error='Oranlar yüklenemedi: '+formatError(error);
  else{s.markets=data?.markets||[];s.selected=[];s.quote=null;}
@@ -2835,8 +2837,21 @@ function couponAmountChanged(id,value){
 }
 async function refreshCouponCancellationRights(){
  if(!db||!user)return;
- const {data,error}=await db.rpc('szf_coupon_cancelable_v383');
- cancelableCoupons=new Set(error?[]:(data||[]).map(x=>String(x.coupon_id)));
+ const [rights,versions]=await Promise.all([db.rpc('szf_coupon_cancelable_v383'),db.rpc('szf_coupon_roster_versions_v383')]);
+ if(!user)return false;
+ let changed=false;
+ if(!rights.error){
+  const next=new Set((rights.data||[]).map(x=>String(x.coupon_id)));
+  changed=next.size!==cancelableCoupons.size||[...next].some(k=>!cancelableCoupons.has(k));cancelableCoupons=next;
+ }
+ if(!versions.error)for(const row of versions.data||[]){
+  const id=String(row.match_id),revision=String(row.revision);
+  if(couponRosterVersions.has(id)&&couponRosterVersions.get(id)!==revision){
+   const st=couponState(id);st.marketEpoch=(st.marketEpoch||0)+1;st.version++;st.markets=null;st.selected=[];st.quote=null;st.busy=false;st.error='';changed=true;
+  }
+  couponRosterVersions.set(id,revision);
+ }
+ return changed;
 }
 async function cancelSavedCoupon(id){
  if(couponCancelBusy||!cancelableCoupons.has(String(id)))return;
@@ -3705,7 +3720,7 @@ async function completeMatch(match){
  openMatchRosters.add(match);await loadLeagueData();render();toast('Maç sonuçlandırıldı.');
 }
 
-async function signOut(){if(!db)return;const{error}=await db.auth.signOut();if(error){toast(formatError(error),true);return}user=null;profile=null;cards=[];myVotes=[];couponBoard.clear();couponHistory=[];cancelableCoupons.clear();view='home';selectedPlayer=null;teamData=null;teamSelections.clear();leagueMatches=[];leagueWallet=null;render();toast('Çıkış yapıldı.')}
+async function signOut(){if(!db)return;const{error}=await db.auth.signOut();if(error){toast(formatError(error),true);return}user=null;profile=null;cards=[];myVotes=[];couponBoard.clear();couponHistory=[];cancelableCoupons.clear();couponRosterVersions.clear();view='home';selectedPlayer=null;teamData=null;teamSelections.clear();leagueMatches=[];leagueWallet=null;render();toast('Çıkış yapıldı.')}
 // v182: Persistent event delegation avoids losing handlers when content is rerendered.
 // This listener is independent of bindContent(), so transient errors in other sections
 // cannot disable the rating controls.
@@ -3726,7 +3741,8 @@ function onRatingDeltaClick(event){
 }
 async function initialize(){
  // v184: native radio selections update through the change event in bindContent().
- setInterval(async()=>{if(user&&view==='home'&&!document.querySelector('.szf-home-mvp input:checked')){try{await loadLeagueData();render()}catch(e){console.warn(e)}}},60000);
+ setInterval(async()=>{if(user&&view==='league'&&!couponBusy&&!couponCancelBusy){try{const changed=await refreshCouponCancellationRights();if(changed&&view==='league')render();}catch(e){console.warn(e);}}},30000);
+setInterval(async()=>{if(user&&view==='home'&&!document.querySelector('.szf-home-mvp input:checked')){try{await loadLeagueData();render()}catch(e){console.warn(e)}}},60000);
  setInterval(()=>{if(!user||view!=='matches')return;const el=document.activeElement;if(el&&el.closest?.('.szf-inline-forms, #rosterPickerDialog, .match-create-dialog'))return;if([...document.querySelectorAll('input[id^="guest-name-"]')].some(x=>x.value.trim()))return;if(document.getElementById('rosterPickerDialog')?.open)return;render();},15000);
 
  // Render public shell before any external authentication/network requests.

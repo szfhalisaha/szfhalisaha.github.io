@@ -2751,8 +2751,11 @@ function renderLeague(){
  const rows=leagueStandings.map((w,i)=>`<div class="league-rank ${i<5?'league-podium league-podium-'+(i+1):''}"><span>${i+1}.</span><div class="league-rank-person"><strong>${esc(formatPersonName(w.display_name||'Oyuncu'))}</strong>${leagueTitles[i]?`<small class="league-rank-title">${['👑','🕶️','🐺','🎩','🔫'][i]} ${leagueTitles[i]}</small>`:''}</div><b>${pointsFmt(w.balance)} puan</b></div>`).join('');
  const matches=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now());
  const cards=leaguePageTab==='active'?matches.map(m=>{
-  const id=m.id,s=couponState(id),groups=Object.groupBy?Object.groupBy(s.markets||[],x=>x.category):(s.markets||[]).reduce((a,x)=>((a[x.category]??=[]).push(x),a),{});
+  const id=m.id,s=couponState(id);
+  const marketCategory=x=>String(x.key).startsWith('period:')?'En Fazla Gol Atılan Yarı':x.category;
+  const groups=(s.markets||[]).reduce((a,x)=>((a[marketCategory(x)]??=[]).push(x),a),Object.create(null));
   const order=['Maç sonucu','Toplam gol','Takım golü','İlk yarı sonucu','İlk yarı / Maç sonucu','En Fazla Gol Atılan Yarı','İlk golü atan takım','Son golü atan takım','Penaltı','Kendi kalesine gol','Galibiyet farkı','Maç skoru','Oyuncu','Kaleci','Maçın adamı'];
+  for(const category of Object.keys(groups))if(!order.includes(category))order.push(category);
   if(groups['İlk yarı sonucu'])groups['İlk yarı sonucu'].sort((a,b)=>['half:red','half:draw','half:white'].indexOf(a.key)-['half:red','half:draw','half:white'].indexOf(b.key));
   if(groups['Penaltı'])groups['Penaltı'].sort((a,b)=>['penalty:yes','penalty:no'].indexOf(a.key)-['penalty:yes','penalty:no'].indexOf(b.key));
   for(const [c,keys] of Object.entries({'İlk golü atan takım':['first:red','first:white'],'Son golü atan takım':['last:red','last:white'],'En Fazla Gol Atılan Yarı':['period:first','period:draw','period:second'],'Kendi kalesine gol':['own:yes','own:no'],'İlk yarı / Maç sonucu':['htft:red:red','htft:draw:red','htft:white:red','htft:red:draw','htft:draw:draw','htft:white:draw','htft:red:white','htft:draw:white','htft:white:white']}))if(groups[c])groups[c].sort((a,b)=>keys.indexOf(a.key)-keys.indexOf(b.key));

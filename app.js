@@ -2746,7 +2746,8 @@ function couponPicksCompatible(keys,teams){
  let first=null,last=null,half=null,period=null,own=false,matchResult=null,margin=null,htft=false,standalone=false;
  for(const [t,v,v2] of picks){
   const group=['over','under'].includes(t)?'total':['ro','ru'].includes(t)?'red_total':['wo','wu'].includes(t)?'white_total':['red','white','draw','rd','wd','rw'].includes(t)?'result':['rm','wm'].includes(t)?'margin':['score','half','penalty','mvp','first','last','period','htft','own'].includes(t)?t:null;
-  if(group&&seen.has(group))return false;if(group)seen.add(group);
+  const uniqueGroup=['total','red_total','white_total'].includes(group)?t:group;
+  if(uniqueGroup&&seen.has(uniqueGroup))return false;if(uniqueGroup)seen.add(uniqueGroup);
   if(group==='result'||t==='half')standalone=true;if(t==='htft')htft=true;
   if(htft&&standalone)return false;
   const n=Number(v);

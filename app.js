@@ -2810,16 +2810,28 @@ function renderLeague(){
  }).join('')}</section>`;
  }).join(''):'<p class="empty">Bu sekmede kupon yok.</p>'}</div>`:`<h3>🏆 Puan sıralaması</h3>${rows||'<p class="empty">Henüz sıralama yok.</p>'}`}</section>`;
 }
-async function loadCouponMarkets(id){
+function couponMarketsVisible(){return view==='league'&&!selectedPlayer&&leaguePageTab==='active';}
+function prefetchOpenCouponMarkets(){
+ if(!db||!user)return;
+ for(const m of leagueMatches){
+  if(m.status!=='open'||new Date(m.match_date).getTime()<=Date.now())continue;
+  const s=couponState(m.id);
+  if(s.markets===null&&!s.busy&&!s.error)void loadCouponMarkets(m.id,true);
+ }
+}
+async function loadCouponMarkets(id,quiet=false){
+ if(!db||!user)return;
  const s=couponState(id);if(s.busy)return;
- const epoch=(s.marketEpoch||0)+1;s.marketEpoch=epoch;
- s.busy=true;s.error='';render();
- const {data,error}=await db.rpc('szf_coupon_quote_v359',{m:id,keys:null});
- if(s.marketEpoch!==epoch)return;
+ const owner=user.id,epoch=(s.marketEpoch||0)+1;s.marketEpoch=epoch;
+ s.busy=true;s.error='';
+ if(!quiet&&couponMarketsVisible())render();
+ let data,error;
+ try{({data,error}=await db.rpc('szf_coupon_quote_v359',{m:id,keys:null}));}catch(e){error=e;}
+ if(user?.id!==owner||couponBoard.get(id)!==s||s.marketEpoch!==epoch)return;
  s.busy=false;
- if(error)s.error='Oranlar yüklenemedi: '+formatError(error);
+ if(error){if(!quiet||couponMarketsVisible())s.error='Oranlar yüklenemedi: '+formatError(error);}
  else{s.markets=data?.markets||[];s.selected=[];s.quote=null;}
- render();
+ if(couponMarketsVisible())render();
 }
 async function toggleCouponLeg(id,key){
  const s=couponState(id);
@@ -3538,6 +3550,8 @@ async function loadLeagueData(){
  await szfLoadSavedNews();
  const calls=await Promise.all([db.from('szf_admins').select('user_id').eq('user_id',user.id).maybeSingle(),db.from('szf_matches').select('*').order('match_date',{ascending:false}),db.from('szf_participants').select('*'),db.from('szf_match_declines').select('*'),db.from('szf_assessments').select('*'),db.rpc('szf_claim_weekly_credits'),db.from('szf_wallets').select('balance').eq('user_id',user.id).maybeSingle(),db.from('szf_leaderboard').select('*').order('balance',{ascending:false}),db.from('szf_match_deleters').select('user_id').eq('user_id',user.id).maybeSingle()]);
  adminInfo=!!calls[0].data;canDeleteMatch=!!calls[8]?.data;leagueMatches=calls[1].data||[];weeklyPlayers=calls[2].data||[];matchDeclines=calls[3].data||[];assessments=calls[4].data||[];leagueWallet=calls[6].data||null;leagueStandings=calls[7].data||[];
+ // Start market pricing while the remaining league data is loading.
+ prefetchOpenCouponMarkets();
  const goalkeeperRequest=db.from('szf_match_goalkeepers').select('match_id,team_color,player_id');
  const betRequest=db.from('szf_bets').select('match_id,pick,stake,odds,paid_out,placed_at').eq('user_id',user.id);
  const couponRequest=db.from('szf_coupons_v359').select('id,match_id,labels,stake,odds,subset_odds,payout,status,placed_at').order('placed_at',{ascending:false});
@@ -3552,6 +3566,8 @@ async function loadLeagueData(){
  const [betLoad,extraCalls,guestScoresResult,ratingChanges,keeperLoad,couponLoad]=await Promise.all([betRequest,extrasRequest,guestScoresRequest,ratingChangesRequest,goalkeeperRequest,couponRequest]);
  couponHistory=couponLoad.data||[];
  await refreshCouponCancellationRights();
+ // A changed roster invalidates old results and restarts the authoritative request.
+ prefetchOpenCouponMarkets();
  szfGoalkeepers=keeperLoad.data||[];
  if(keeperLoad.error)console.warn('Kaleci kayıtları yüklenemedi:',keeperLoad.error.message);
  leagueBets=betLoad.data||[];if(betLoad.error)console.warn('Tahminler yüklenemedi:',betLoad.error.message);
@@ -3755,7 +3771,7 @@ function onRatingDeltaClick(event){
 }
 async function initialize(){
  // v184: native radio selections update through the change event in bindContent().
- setInterval(async()=>{if(user&&view==='league'&&!couponBusy&&!couponCancelBusy){try{const changed=await refreshCouponCancellationRights();if(changed&&view==='league')render();}catch(e){console.warn(e);}}},30000);
+ setInterval(async()=>{if(user&&view==='league'&&!couponBusy&&!couponCancelBusy){try{const changed=await refreshCouponCancellationRights();if(changed&&view==='league'){prefetchOpenCouponMarkets();render();}}catch(e){console.warn(e);}}},30000);
 setInterval(async()=>{if(user&&view==='home'&&!document.querySelector('.szf-home-mvp input:checked')){try{await loadLeagueData();render()}catch(e){console.warn(e)}}},60000);
  setInterval(()=>{if(!user||view!=='matches')return;const el=document.activeElement;if(el&&el.closest?.('.szf-inline-forms, #rosterPickerDialog, .match-create-dialog'))return;if([...document.querySelectorAll('input[id^="guest-name-"]')].some(x=>x.value.trim()))return;if(document.getElementById('rosterPickerDialog')?.open)return;render();},15000);
 

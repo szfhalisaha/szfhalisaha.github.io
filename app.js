@@ -2803,7 +2803,7 @@ function couponCandidateKeys(selected,key){
  if(tier&&actorKey){
   const existing=selected.filter(k=>/^[ga][123]:/.test(k)&&k[0]===kind[0]&&k.slice(k.indexOf(':')+1)===actorKey);
   if(existing.some(k=>Number(k[1])>=tier))return null;
-  return [...selected.filter(k=>!existing.includes(k)),key];
+  return [...selected.filter(k=>!existing.includes(k)&&k!=='ga:'+actorKey),key];
  }
  return [...selected,key];
 }

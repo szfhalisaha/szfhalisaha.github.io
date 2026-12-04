@@ -2792,6 +2792,17 @@ function couponPicksCompatible(keys,teams){
  }
  return false;
 }
+function couponCandidateKeys(selected,key){
+ const [kind,...actor]=key.split(':');
+ const tier=/^g[123]$/.test(kind)?Number(kind[1]):0;
+ const actorKey=actor.join(':');
+ if(tier&&actorKey){
+  const existing=selected.filter(k=>/^g[123]:/.test(k)&&k.slice(k.indexOf(':')+1)===actorKey);
+  if(existing.some(k=>Number(k[1])>=tier))return null;
+  return [...selected.filter(k=>!existing.includes(k)),key];
+ }
+ return [...selected,key];
+}
 function couponBlockedKeys(id,state){
  const teams=Object.create(null);
  for(const p of weeklyPlayers)if(String(p.match_id)===String(id))teams['p:'+p.player_id]=p.team_color;
@@ -2799,7 +2810,7 @@ function couponBlockedKeys(id,state){
  const signature=JSON.stringify([state.selected,teams]);
  if(state.blockedCache?.signature===signature&&state.blockedCache.markets===state.markets)return state.blockedCache.keys;
  const keys=new Set();
- for(const item of state.markets||[])if(!state.selected.includes(item.key)&&!couponPicksCompatible([...state.selected,item.key],teams))keys.add(item.key);
+ for(const item of state.markets||[])if(!state.selected.includes(item.key)){const next=couponCandidateKeys(state.selected,item.key);if(!next||!couponPicksCompatible(next,teams))keys.add(item.key);}
  state.blockedCache={signature,markets:state.markets,keys};return keys;
 }
 function couponDisabledAttr(blocked){return blocked?'disabled title="Mevcut kuponla birleştirilemez"':'';}
@@ -2909,8 +2920,9 @@ async function toggleCouponLeg(id,key){
  const s=couponState(id);
  if(s.selected.includes(key)){s.selected=s.selected.filter(k=>k!==key);if(key.startsWith('score:')){s.scoreRed='';s.scoreWhite='';}}
  else {
-  if(couponBlockedKeys(id,s).has(key)||s.selected.length>=5)return;
-  s.selected=[...s.selected,key];
+  if(couponBlockedKeys(id,s).has(key))return;
+  const next=couponCandidateKeys(s.selected,key);if(!next||next.length>5)return;
+  s.selected=next;
  }
  const version=++s.version;
  s.error='';s.quote=null;render();

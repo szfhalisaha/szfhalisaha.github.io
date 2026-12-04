@@ -1256,7 +1256,7 @@ function szfPreviewPaper(match){
  const index=new Date(match.match_date).getDate()%10;
  const writerNames=szfRotatingWriters(match,columnists)||[columnists[index],columnists[(index+3)%10],columnists[(index+7)%10]];
  const harshEdition=String(match.id)==='44e19438-5012-4879-a2a0-78cf7865c793';
- if(harshEdition){const harshIndex=writerNames.indexOf('Ahmet Çakmaz');if(harshIndex>=0)writerNames[harshIndex]='Fırat Karanlıkus';if(!writerNames.includes('Serhat Sakın'))writerNames[0]='Serhat Sakın';}
+ if(harshEdition){const slot=writerNames.indexOf('Sinan Yengin');if(slot>=0){const existing=writerNames.indexOf('Serhat Sakın');if(existing>=0&&existing!==slot){writerNames[existing]=columnists.find(n=>!writerNames.includes(n)&&n!=='Sinan Yengin'&&n!=='Mehmet Demirgöl');}writerNames[slot]='Serhat Sakın';}else if(!writerNames.includes('Serhat Sakın')){writerNames[0]='Serhat Sakın';}const ahmet=writerNames.indexOf('Ahmet Çakmaz');if(ahmet>=0)writerNames[ahmet]=szfRefereeWriters.find(n=>n!=='Ahmet Çakmaz'&&!writerNames.includes(n));}
  // Rekor haberinde geçen oyuncuları köşe yazılarında tekrar etmeyelim.
  const mentioned=new Set([...statsNames,...stars.map(p=>name(p).toLocaleLowerCase('tr-TR'))]);
  const eligible=roster.filter(p=>!mentioned.has(name(p).toLocaleLowerCase('tr-TR')));

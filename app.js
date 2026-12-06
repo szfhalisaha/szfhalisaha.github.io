@@ -1086,13 +1086,15 @@ async function szfCaptureSharePNG(element,filename,background){
  const timeout=(promise,ms,message)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))]);
  const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
  const newspaper=element.classList.contains('szf-news-paper');
- const ratio=newspaper?Math.min( Math.max(3,1600/Math.max(1,element.scrollWidth)),Math.sqrt(15000000/Math.max(1,element.scrollWidth*element.scrollHeight))):Math.min(4,Math.max(2,Math.sqrt(22000000/Math.max(1,element.scrollWidth*element.scrollHeight))));
+ const ratio=newspaper?Math.min(4, Math.sqrt(15000000/Math.max(1,element.offsetWidth*element.offsetHeight)), 12000/Math.max(1,element.offsetHeight)):Math.min(4,Math.max(2,Math.sqrt(22000000/Math.max(1,element.scrollWidth*element.scrollHeight))));
+ if(newspaper&&Math.floor(element.offsetWidth*ratio)<1600)throw new Error('Gazete bu boyutta çok uzun; HD görsel oluşturulamadı.');
  let blob=null,firstError=null;
  try{
   const capture=await timeout(szfLoadPosterCapture(),7000,'İlk görsel motoru yüklenemedi');
   const canvas=await timeout(Promise.resolve().then(()=>capture(element,{
    scale:ratio,backgroundColor:background,useCORS:true,logging:false,
-   scrollX:0,scrollY:0,imageTimeout:3000
+   scrollX:0,scrollY:0,imageTimeout:3000,
+   ...(newspaper?{width:element.offsetWidth,height:element.offsetHeight}: {})
   })),12000,'İlk görsel motoru yanıt vermedi');
   blob=await timeout(new Promise(resolve=>canvas.toBlob(resolve,'image/png')),5000,'PNG dönüştürme tamamlanmadı');
  }catch(err){firstError=err;console.warn('SZF birinci görsel motoru:',err);}
@@ -1110,7 +1112,7 @@ async function szfCaptureSharePNG(element,filename,background){
  if(!blob)throw new Error('Görsel dosyası boş döndü');
  const header=new DataView(await blob.slice(0,24).arrayBuffer());
  const width=header.getUint32(16),height=header.getUint32(20);
- if(newspaper&&width<1000)throw new Error('PNG çözünürlüğü yetersiz: '+width+' × '+height+' px');
+ if(newspaper&&width<1600)throw new Error('PNG çözünürlüğü yetersiz: '+width+' × '+height+' px');
  return {file:new File([blob],filename,{type:'image/png'}),url:URL.createObjectURL(blob),width,height};
 }
 function szfSharePNGNow(file,notice){
@@ -1149,6 +1151,65 @@ function szfDownloadPNG(result){
  document.body.appendChild(link);link.click();link.remove();
 }
 
+
+// Newspaper export: a fixed, single-column paper layout independent of the phone screen.
+// Capture only the paper, never the surrounding app or buttons.
+async function szfCaptureNewspaperPNG(source,filename){
+ const host=document.createElement('div');
+ Object.assign(host.style,{position:'fixed',left:'-20000px',top:'0',width:'480px',height:'auto',overflow:'visible',pointerEvents:'none'});
+ const paper=source.cloneNode(true);
+ Object.assign(paper.style,{width:'480px',maxWidth:'none',minWidth:'0',height:'auto',maxHeight:'none',margin:'0',padding:'20px',boxSizing:'border-box',boxShadow:'none',overflow:'visible',background:'#faf7ef',webkitTextSizeAdjust:'100%',textSizeAdjust:'100%'});
+ const styleAll=(selector,style)=>paper.querySelectorAll(selector).forEach(el=>Object.assign(el.style,style));
+ styleAll('.szf-news-masthead',{fontSize:'54px'});
+ styleAll('.szf-news-topline',{fontSize:'10px'});
+ styleAll('h1',{fontSize:'30px',lineHeight:'1.08'});
+ styleAll('.szf-news-deck',{fontSize:'16px'});
+ styleAll('.szf-news-columns,.szf-news-interview-grid',{display:'grid',gridTemplateColumns:'minmax(0,1fr)',gap:'14px'});
+ styleAll('.szf-news-columns>section+section',{borderLeft:'0',borderTop:'1px solid #b9b0a0',padding:'14px 0 0',marginTop:'0'});
+ styleAll('.szf-news-columns h2,.szf-news-interview-grid h2',{fontSize:'21px'});
+ styleAll('.szf-news-columns p,.szf-news-third p,.szf-news-bottom>span',{fontSize:'15px',lineHeight:'1.6'});
+ styleAll('.szf-preview-odds',{fontSize:'25px'});
+ styleAll('.szf-news-score',{gap:'16px'});
+ styleAll('.szf-news-score strong',{fontSize:'44px'});
+ styleAll('.szf-news-score span',{fontSize:'12px'});
+ host.appendChild(paper);document.body.appendChild(host);
+ try{
+  if(document.fonts?.ready)await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
+  // Wider fixed canvas for unusually long issues, retaining the same type and one-column design.
+  if(paper.offsetHeight>5600){host.style.width='600px';paper.style.width='600px';}
+  return await szfCaptureSharePNG(paper,filename,'#faf7ef');
+ }finally{host.remove();}
+}
+const szfHomeNewsExports=new WeakMap();
+document.addEventListener('click',async event=>{
+ const button=event.target.closest?.('[data-home-news-export]');
+ if(!button)return;
+ const actions=button.closest('.szf-home-news-actions'),paper=actions?.previousElementSibling;
+ if(!paper?.classList.contains('szf-news-paper'))return;
+ const note=actions.querySelector('[data-home-news-note]');
+ const buttons=actions.querySelectorAll('button');
+ let state=szfHomeNewsExports.get(paper);
+ if(state?.result){
+  if(button.dataset.homeNewsExport==='share')szfSaveOrSharePNG(state.result,'SZF Spor gazetesi',note);
+  else szfDownloadPNG(state.result);
+  return;
+ }
+ if(state?.busy)return;
+ state={busy:true,result:null};szfHomeNewsExports.set(paper,state);
+ buttons.forEach(b=>b.disabled=true);
+ note.textContent='HD PNG hazırlanıyor…';
+ try{
+  const result=await szfCaptureNewspaperPNG(paper,'SZF-SPOR-Mac-Onu-'+actions.dataset.match+'.png');
+  state.result=result;
+  note.textContent='HD PNG: '+result.width+' × '+result.height+' px.';
+  if(button.dataset.homeNewsExport==='share')note.textContent+=' Paylaşmak için tekrar dokun.';
+  else szfDownloadPNG(result);
+  // Keep the blob available for the native share action, then release it.
+  setTimeout(()=>{URL.revokeObjectURL(result.url);if(szfHomeNewsExports.get(paper)===state)szfHomeNewsExports.delete(paper);},600000);
+ }catch(err){szfHomeNewsExports.delete(paper);note.textContent='HD görsel hazırlanamadı: '+(err?.message||'Tekrar dene');}
+ finally{state.busy=false;buttons.forEach(b=>b.disabled=false);}
+});
+
 async function szfOpenNewspaper(id){
  const activeSpecial=szfEmreSpecialActive()?szfEmreSpecialMatch():null;
  const special=!!activeSpecial&&(id==='emre-17-kasim-2026'||String(id)===String(activeSpecial.id));
@@ -1156,11 +1217,13 @@ async function szfOpenNewspaper(id){
  if(!special&&!szfSavedEdition(id,'post')&&!szfNewspaperData(match))return toast('Gazete, MVP oylaması tamamlanınca yayımlanır.',true);
  document.getElementById('szf-news-overlay')?.remove();
  const layer=document.createElement('div');layer.id='szf-news-overlay';layer.className='szf-share-overlay szf-news-overlay';
- layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
+ layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><button type="button" class="btn ghost" data-news-download disabled>⬇ HD PNG İndir</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
  document.body.appendChild(layer);
  let generated=null,closed=false;
  const button=layer.querySelector('[data-news-export]');
  const note=layer.querySelector('[data-news-message]');
+ const download=layer.querySelector('[data-news-download]');
+ download.onclick=()=>{if(generated)szfDownloadPNG(generated);};
  const close=()=>{closed=true;layer.remove();if(generated)setTimeout(()=>URL.revokeObjectURL(generated.url),120000);};
  layer.querySelector('[data-news-close]').onclick=close;
  layer.onclick=e=>{if(e.target===layer)close()};
@@ -1174,13 +1237,14 @@ async function szfOpenNewspaper(id){
   try{
    const target=layer.querySelector('.szf-news-paper');
    if(!target)throw new Error('Gazete bulunamadı');
-   const result=await szfCaptureSharePNG(target,'SZF-SPOR-'+String(special?activeSpecial.id:id).slice(0,8)+'.png','#f2ecdf');
+   const result=await szfCaptureNewspaperPNG(target,'SZF-SPOR-'+String(special?activeSpecial.id:id).slice(0,8)+'.png');
    if(closed){URL.revokeObjectURL(result.url);return;}
    if(generated)URL.revokeObjectURL(generated.url);
    generated=result;
    preparing=false;
    button.disabled=false;button.textContent='📸 Kaydet / Paylaş';
-   note.textContent='PNG hazır: '+result.width+' × '+result.height+' px. Kaydet / Paylaş düğmesine dokun.';
+   download.disabled=false;
+   note.textContent='HD PNG hazır: '+result.width+' × '+result.height+' px.';
   }catch(err){
    if(closed)return;
    console.error('SZF gazetesi görsel:',err);
@@ -1363,7 +1427,7 @@ function renderHome(){
  const future=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now()).sort((a,b)=>new Date(a.match_date)-new Date(b.match_date));
  const next=future[0];
  const preview=next&&Date.now()>=new Date(next.match_date).getTime()-72*3600000?next:null;
- return `<section class="home-landing">${next?homeNextMatchCard(next):`<div class="home-next"><small>SIRADAKİ MAÇ</small><h2>Henüz planlanmış maç yok</h2></div>`}${preview?szfPreviewPaper(preview):''}<div class="szf-ball-plane-strip" role="img" aria-label="Futbol topu ilerlerken yeşil bir uçağa dönüşüyor">
+ return `<section class="home-landing">${next?homeNextMatchCard(next):`<div class="home-next"><small>SIRADAKİ MAÇ</small><h2>Henüz planlanmış maç yok</h2></div>`}${preview?szfPreviewPaper(preview)+'<div class="szf-home-news-actions" data-match="'+attrs(String(preview.id).slice(0,8))+'" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 auto 18px"><button type="button" class="btn lime" data-home-news-export="download">⬇ HD PNG İndir</button><button type="button" class="btn ghost" data-home-news-export="share">📤 Paylaş</button><span data-home-news-note aria-live="polite" style="width:100%;text-align:center;font-size:12px"></span></div>':''}<div class="szf-ball-plane-strip" role="img" aria-label="Futbol topu ilerlerken yeşil bir uçağa dönüşüyor">
  <svg viewBox="0 0 640 100" class="szf-ball-plane-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <defs><linearGradient id="szf-plane-v133" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e3ffd1"/><stop offset="1" stop-color="#9cf456"/></linearGradient></defs>
  <path d="M18 78 H622" stroke="#b9f46d" stroke-width="1" opacity=".13"/>

@@ -1391,9 +1391,9 @@ function szfDecorateNewsWriters(paper){
   const visual=document.createElement('div');visual.className='szf-news-writer-visual';
   const fallback=document.createElement('span');fallback.className='szf-news-writer-initials';fallback.textContent=canonical.split(/\s+/).slice(0,2).map(w=>w[0]).join('');visual.appendChild(fallback);
   const content=document.createElement('div');content.className='szf-news-writer-text';
-  const role=document.createElement('div');role.className='szf-news-writer-role';role.textContent=referee?'HAKEM GÖZÜYLE · PARODİ':'KÖŞE YAZISI · PARODİ';
+
   const title=document.createElement('div');title.className='szf-news-writer-name';title.textContent=name;
-  content.append(role,title);
+  content.append(title);
   const isHeading=el.matches('h2,h3');
   const next=isHeading?el.nextElementSibling:null;
   const original=el.textContent.trim();

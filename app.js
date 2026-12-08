@@ -2797,6 +2797,7 @@ function renderMatches(){
  <p>Maç bilgileri değiştirildiğinde mevcut katılımcılar korunur.</p><div class="match-dialog-buttons"><button type="button" class="btn ghost" id="cancelMatchDialog">Vazgeç</button><button type="submit" id="matchSubmitButton" class="btn lime">Maçı oluştur ↗</button></div></form></dialog>`;
  return `<section class="matches-page">${header}${content}</section>${dialog}${rosterPickerMatch?`<dialog id="rosterPickerDialog" class="match-create-dialog roster-picker-dialog"><div class="match-dialog-head"><div><small>KADROYU TAMAMLA</small><h2>Oyuncu Ekle</h2><p>Oyuncu kartlarından seçerek maça ekle.</p></div><button class="btn small ghost" id="closeRosterPicker">✕</button></div><input id="rosterSearch" class="text-input" placeholder="Oyuncu ismi ara..." value="${attrs(rosterSearch)}"><div class="roster-picker-list">${rosterPickerItems()}</div><div class="guest-picker-section"><button type="button" class="btn ghost" id="toggleGuestPicker">＋ Anonim Oyuncu Ekle</button><div id="guestPickerFields" class="hidden"><p class="soft">Hesabı olmayan oyuncuyu maça ekle.</p><input id="pickerGuestName" class="text-input" maxlength="70" placeholder="Anonim oyuncunun adı"><label class="szf-guest-overall-label">Genel Puan (1–99) <input id="pickerGuestOverall" class="text-input szf-guest-overall" type="number" min="1" max="99" step="1" value="70" required></label><label>Forma no (isteğe bağlı)<input type="number" id="pickerGuestJersey" class="text-input" min="1" max="99" placeholder="—" /></label><select id="pickerGuestPosition" class="text-input"><option value="KL">Kaleci</option><option value="DEF">Defans</option><option value="ORT">Orta saha</option><option value="FOR">Forvet</option></select><button type="button" class="btn lime" id="submitPickerGuest">Anonim oyuncuyu ekle</button></div></div></dialog>`:''}`;
 }
+let recentWinningCoupons=[], recentWinningTimer=null;
 let leaguePageTab='active', leagueHistoryTab='pending', couponHistory=[], cancelableCoupons=new Set(), couponRosterVersions=new Map(), couponCancelBusy=false, couponBoard=new Map(), couponBusy=false;
 const pointsFmt=n=>(Number(n||0)/10).toLocaleString('tr-TR',{maximumFractionDigits:1});
 const oddsFmt=n=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -2911,6 +2912,22 @@ function renderCouponMarketOptions(category,items,id,state){
  const contributionOdds=p=>{const odds=Number(p.items.find(x=>x.key.startsWith('ga:'))?.odds);return Number.isFinite(odds)&&odds>0?odds:Infinity;};
  return [...byActor.values()].sort((a,b)=>(category==='Oyuncu'?contributionOdds(a)-contributionOdds(b):0)||a.name.localeCompare(b.name,'tr')).map(p=>`<div class="szf-player-market"><h5>${esc(p.name)}</h5><div class="szf-player-market-options">${p.items.sort((a,b)=>order.indexOf(a.key.split(':')[0])-order.indexOf(b.key.split(':')[0])).map(x=>{const label=split(x)[1];return button(x,label.charAt(0).toLocaleUpperCase('tr')+label.slice(1));}).join('')}</div></div>`).join('');
 }
+function renderRecentWinningCoupons(){
+ clearTimeout(recentWinningTimer);
+ const winners=user?recentWinningCoupons.filter(x=>Date.parse(x.expires_at)>Date.now()).sort((a,b)=>Number(b.payout)-Number(a.payout)):[];
+ if(!winners.length)return '';
+ function prune(){
+  const panel=document.getElementById('szf-recent-winners');
+  if(!panel)return;
+  const now=Date.now();
+  for(const card of panel.querySelectorAll('[data-winner-expires]'))if(Number(card.dataset.winnerExpires)<=now)card.remove();
+  const remaining=[...panel.querySelectorAll('[data-winner-expires]')].map(card=>Number(card.dataset.winnerExpires));
+  if(!remaining.length)panel.remove();
+  else recentWinningTimer=setTimeout(prune,Math.max(1,Math.min(...remaining)-now));
+ }
+ recentWinningTimer=setTimeout(prune,Math.max(1,Math.min(...winners.map(x=>Date.parse(x.expires_at)))-Date.now()));
+ return `<section id="szf-recent-winners" class="match-panel" style="margin:0 0 16px"><h3>🏆 Kazanan Kuponlar</h3><p class="soft">Son maçların kazanan kuponları · Maç bitiminden itibaren 48 saat</p><div class="szf-history-list">${winners.map(x=>`<article class="szf-history-card" data-history-status="won" data-winner-expires="${Date.parse(x.expires_at)}"><div class="szf-history-head"><strong>${esc(x.display_name||'Oyuncu')}</strong><strong class="szf-history-status">✓ Kazandı</strong></div><p class="soft">${esc(new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',timeZone:'Europe/Istanbul'}).format(new Date(x.match_date)))}</p><div class="szf-history-picks">${(x.labels||[]).map(l=>`<div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">${esc(l)}</span></div>`).join('')}</div><div class="szf-history-metrics"><div><small>Kullanılan puan</small><b>${pointsFmt(x.stake)}</b></div><div><small>Toplam oran</small><b>${oddsFmt(x.odds)}</b></div><div><small>Kazanılan puan</small><b class="szf-history-return">${pointsFmt(x.payout)}</b></div></div></article>`).join('')}</div></section>`;
+}
 function renderLeague(){
  const leagueTitles=['Bahis Baronu','Oran Mafyası','Kupon Kurdu','Risk Tüccarı','Tahmin Fedaisi'];
  const rows=leagueStandings.map((w,i)=>`<div class="league-rank ${i<5?'league-podium league-podium-'+(i+1):''}"><span>${i+1}.</span><div class="league-rank-person"><strong>${esc(formatPersonName(w.display_name||'Oyuncu'))}</strong>${leagueTitles[i]?`<small class="league-rank-title">${['👑','🕶️','🐺','🎩','🔫'][i]} ${leagueTitles[i]}</small>`:''}</div><b>${Math.round(Number(w.balance||0)/10).toLocaleString('tr-TR')} puan</b></div>`).join('');
@@ -2956,6 +2973,7 @@ function renderLeague(){
  const visible=all.filter(x=>bucket(x)===leagueHistoryTab);
  return sectionHead('🏆 Tahmin Ligi','Bu platform yalnızca eğlence amaçlı bir spor tahmin oyunudur. Gerçek para kullanılmaz. Puanların maddi değeri yoktur ve paraya çevrilemez.')+
  `<div class="league-wallet"><small>SANAL PUAN BAKİYESİ</small><h2>${pointsFmt(leagueWallet?.balance)} puan</h2><p>Başlangıç 100 · Sonuçlanan maçta oynayana +100, diğer oyunculara +50 · Minimum kupon 50 puan</p></div>
+ ${renderRecentWinningCoupons()}
  <div class="szf-league-tabs" role="tablist" aria-label="Tahmin Ligi bölümleri">${[['active','Aktif Tahminler'],['coupons','Kuponlarım'],['ranking','Puan Sıralaması']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${leaguePageTab===k}" class="szf-league-tab ${leaguePageTab===k?'active':''}" data-league-tab="${k}">${l}</button>`).join('')}</div>
  <section class="szf-league-tab-panel" role="tabpanel">${leaguePageTab==='active'?`<h3>Açık maçlar</h3>${cards||'<p class="empty">Tahmine açık maç yok.</p>'}`:leaguePageTab==='coupons'?`<h3>Kuponlarım</h3>
  <div class="coupon-tabs" aria-label="Kuponlarım filtreleri">${tabs.map(([k,l])=>`<button type="button" class="btn small ${leagueHistoryTab===k?'lime':'ghost'}" aria-pressed="${leagueHistoryTab===k}" data-coupon-tab="${k}">${l} <small>${all.filter(x=>bucket(x)===k).length}</small></button>`).join('')}</div>
@@ -3725,6 +3743,7 @@ async function loadLeagueData(){
  prefetchOpenCouponMarkets();
  const goalkeeperRequest=db.from('szf_match_goalkeepers').select('match_id,team_color,player_id');
  const betRequest=db.from('szf_bets').select('match_id,pick,stake,odds,paid_out,placed_at').eq('user_id',user.id);
+ const winnersRequest=db.from('szf_recent_winning_coupons_v417').select('display_name,match_date,expires_at,labels,stake,odds,payout').order('payout',{ascending:false});
  const couponRequest=db.from('szf_coupons_v359').select('id,match_id,selections,labels,stake,odds,subset_odds,payout,status,placed_at').order('placed_at',{ascending:false});
  // Fetch each appearance together with its own saved rating.
  // This prevents a later name-based default from overriding an earlier game's score.
@@ -3734,7 +3753,9 @@ async function loadLeagueData(){
  ]);
  const guestScoresRequest=db.from('szf_guest_overall_v125').select('guest_key,overall');
  const ratingChangesRequest=db.rpc('szf_my_match_rating_changes_v177');
- const [betLoad,extraCalls,guestScoresResult,ratingChanges,keeperLoad,couponLoad]=await Promise.all([betRequest,extrasRequest,guestScoresRequest,ratingChangesRequest,goalkeeperRequest,couponRequest]);
+ const [betLoad,extraCalls,guestScoresResult,ratingChanges,keeperLoad,couponLoad,winnersLoad]=await Promise.all([betRequest,extrasRequest,guestScoresRequest,ratingChangesRequest,goalkeeperRequest,couponRequest,winnersRequest]);
+ recentWinningCoupons=winnersLoad.error?[]:(winnersLoad.data||[]);
+ if(winnersLoad.error)console.warn('Kazanan kuponlar yüklenemedi:',winnersLoad.error.message);
  couponHistory=couponLoad.data||[];
  await refreshCouponCancellationRights();
  // A changed roster invalidates old results and restarts the authoritative request.
@@ -3921,7 +3942,7 @@ async function completeMatch(match){
  openMatchRosters.add(match);await loadLeagueData();render();toast('Maç sonuçlandırıldı.');
 }
 
-async function signOut(){if(!db)return;const{error}=await db.auth.signOut();if(error){toast(formatError(error),true);return}user=null;profile=null;cards=[];myVotes=[];couponBoard.clear();couponHistory=[];cancelableCoupons.clear();couponRosterVersions.clear();view='home';selectedPlayer=null;teamData=null;teamSelections.clear();leagueMatches=[];leagueWallet=null;render();toast('Çıkış yapıldı.')}
+async function signOut(){if(!db)return;const{error}=await db.auth.signOut();if(error){toast(formatError(error),true);return}user=null;profile=null;cards=[];myVotes=[];couponBoard.clear();couponHistory=[];recentWinningCoupons=[];clearTimeout(recentWinningTimer);cancelableCoupons.clear();couponRosterVersions.clear();view='home';selectedPlayer=null;teamData=null;teamSelections.clear();leagueMatches=[];leagueWallet=null;render();toast('Çıkış yapıldı.')}
 // v182: Persistent event delegation avoids losing handlers when content is rerendered.
 // This listener is independent of bindContent(), so transient errors in other sections
 // cannot disable the rating controls.

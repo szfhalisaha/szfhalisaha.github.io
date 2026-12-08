@@ -1131,23 +1131,46 @@ function szfEmreSpecialMarkup(){
  if(!m)return '<p>Gazete, Maçın Adamı oylaması sonuçlandığında yayımlanır.</p>';
  return szfNewspaperMarkup(m.id);
 }
+function szfHomePaperPreview(markup,id,edition='post'){
+ const template=document.createElement('template');
+ template.innerHTML=markup;
+ const source=template.content.querySelector('.szf-news-paper');
+ if(!source)return '';
+ const card=document.createElement('article');
+ card.className='szf-news-paper szf-news-home-preview';
+ for(const selector of ['.szf-news-topline','.szf-news-masthead','.szf-news-strip','h1','.szf-news-deck']){
+  const el=source.querySelector(selector);
+  if(el)card.appendChild(el.cloneNode(true));
+ }
+ if(edition==='post'){
+  const heading=[...source.querySelectorAll('h2,h3,.szf-news-section-band')].find(el=>/MAÇIN HİK[ÂA]YES[İI]/.test(el.textContent.toLocaleUpperCase('tr-TR')));
+  const story=heading?.parentElement;
+  const paragraphs=story?[...story.querySelectorAll('p')].map(p=>p.textContent.trim()).filter(Boolean):[];
+  const fallback=source.querySelector('.szf-news-caption')?.textContent.trim();
+  const body=paragraphs.join(' ')||fallback;
+  if(body){
+   const section=document.createElement('section');section.className='szf-news-home-story';
+   section.innerHTML='<h2 class="szf-news-group-title">📰 MAÇIN HİKÂYESİ</h2><p></p>';
+   section.querySelector('p').textContent=body;
+   card.appendChild(section);
+  }
+ }
+ const actions=document.createElement('div');actions.className='szf-news-home-open';
+ const button=document.createElement('button');button.type='button';button.className='btn lime';button.dataset.szfNewspaper=String(id);button.dataset.newsEdition=edition;button.textContent='📰 Gazeteyi Oku';
+ actions.appendChild(button);card.appendChild(actions);
+ return card.outerHTML;
+}
 function szfEmreSpecialHome(){
  const m=szfEmreSpecialMatch();
- if(!m)return '';
- return '<section class="szf-news-home"><div class="szf-news-home-heading"><strong>📰 SZF SPOR</strong><span>SON SAYI · MVP SONRASI</span></div><div class="szf-news-home-body"><div class="szf-news-home-mast">SZF <b>SPOR</b></div><div class="szf-news-home-kicker">HAFTANIN MANŞETİ · '+esc(matchDateText(m.match_date))+'</div><h2>EMRE 3 MAÇTIR GALİBİYETE HASRET!</h2><p>Üç maç, sıfır galibiyet! İlk zafer ne zaman gelecek?</p><button type="button" class="btn lime" data-szf-newspaper="emre-17-kasim-2026">📰 Gazeteyi Oku</button></div></section>';
+ return m?szfHomePaperPreview(szfEmreSpecialMarkup(),'emre-17-kasim-2026'):'';
 }
-
 function szfLatestNewspaperHome(){
- const saved=szfSavedNews.filter(n=>n.edition==='post'&&Date.now()-Date.parse(n.published_at)<172800000).sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at))[0];if(saved)return '<section class="szf-news-home"><div class="szf-news-home-heading"><strong>📰 SZF SPOR</strong><span>SON SAYI</span></div><div class="szf-news-home-body"><h2>'+esc(saved.headline)+'</h2><p>'+esc(saved.summary)+'</p><button class="btn lime" data-szf-newspaper="'+attrs(saved.match_id)+'">📰 Gazeteyi Oku</button></div></section>';
- if(szfEmreSpecialActive())return szfEmreSpecialHome();
- // Ana sayfadaki gazete, MVP sonucunun gösterildiği 24 saatlik pencereyle aynı anda kalkar.
  const now=Date.now();
- const match=[...leagueMatches].filter(m=>{const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];return v?.finished&&now>=start+90000000&&now<start+262860000&&szfNewspaperData(m);}).sort((a,b)=>new Date(b.match_date)-new Date(a.match_date))[0];
- if(!match)return '';
- const d=szfNewspaperData(match);
- if(String(match.id)==='f3143a21-49b5-4f69-b06f-5577b31aff8f'){d.headline='KIRMIZI FIRTINA!';d.summary='Bahçeşehir’de Kırmızılar acımadı, Beyazlar dağıldı!';}
- if(String(match.id)==='e841f7b0-100e-484e-ae76-44c4ee7c2e78'){d.headline="BAHÇEŞEHİR'DE GOL YAĞMURU!";d.summary='Tam 15 golün atıldığı gecede kırmızı takım galibiyete uzandı.';}
- return '<section class="szf-news-home"><div class="szf-news-home-heading"><strong>📰 SZF SPOR</strong><span>SON SAYI · MVP SONRASI</span></div><div class="szf-news-home-body"><div class="szf-news-home-mast">SZF <b>SPOR</b></div><div class="szf-news-home-kicker">HAFTANIN MANŞETİ · '+esc(matchDateText(match.match_date))+'</div><h2>'+esc(d.headline)+'</h2><p>'+esc(d.summary)+'</p><button type="button" class="btn lime" data-szf-newspaper="'+attrs(match.id)+'">📰 Gazeteyi Oku</button></div></section>';
+ const saved=szfSavedNews.filter(n=>n.edition==='post'&&now>=Date.parse(n.published_at)&&now-Date.parse(n.published_at)<172800000).sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at))[0];
+ if(saved)return szfHomePaperPreview(szfSavedPaper(saved),saved.match_id);
+ if(szfEmreSpecialActive())return szfEmreSpecialHome();
+ const match=[...leagueMatches].filter(m=>{const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];return !szfSavedEdition(m.id,'post')&&v?.finished&&now>=start+90000000&&now<start+262860000&&szfNewspaperData(m);}).sort((a,b)=>new Date(b.match_date)-new Date(a.match_date))[0];
+ return match?szfHomePaperPreview(szfNewspaperMarkup(match.id),match.id):'';
 }
 
 /* Capture with a bounded wait and a second independent renderer.
@@ -1291,12 +1314,16 @@ async function szfCaptureNewspaperPNG(source,filename){
 function szfNewsDownloadAll(results){results.forEach(szfDownloadPNG);}
 function szfNewsRelease(results){results.forEach(r=>URL.revokeObjectURL(r.url));}
 function szfNewsReady(results,note){
- note.textContent='2 HD PNG hazır · '+results.map((r,i)=>(i+1)+'. sayfa: '+r.width+' × '+r.height+' px').join(' · ')+' ';
- results.forEach((r,i)=>{const a=document.createElement('a');a.href=r.url;a.download=r.file.name;a.textContent=(i+1)+'. sayfayı indir';a.style.cssText='display:inline-block;margin:6px;color:inherit;text-decoration:underline';note.appendChild(a);});
+ note.textContent='';
 }
 function szfNewsShareAll(results,note){
  const files=results.map(r=>r.file);
- try{if(typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare({files}))){navigator.share({files,title:'SZF Spor gazetesi'}).catch(e=>{if(e?.name!=='AbortError')szfNewsReady(results,note);});return;}}catch(e){}
+ try{
+  if(typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare({files}))){
+   navigator.share({files,title:'SZF Spor gazetesi'}).catch(e=>{if(e?.name!=='AbortError'){szfNewsDownloadAll(results);note.textContent='Paylaşım açılamadı; görseller indirilmeye gönderildi.';}});
+   return;
+  }
+ }catch(e){}
  szfNewsDownloadAll(results);szfNewsReady(results,note);
 }
 const szfHomeNewsExports=new WeakMap();
@@ -1329,14 +1356,15 @@ document.addEventListener('click',async event=>{
  finally{state.busy=false;buttons.forEach(b=>b.disabled=false);}
 });
 
-async function szfOpenNewspaper(id){
+async function szfOpenNewspaper(id,edition='post'){
  const activeSpecial=szfEmreSpecialActive()?szfEmreSpecialMatch():null;
  const special=!!activeSpecial&&(id==='emre-17-kasim-2026'||String(id)===String(activeSpecial.id));
  const match=leagueMatches.find(m=>String(m.id)===String(id));
- if(!special&&!szfSavedEdition(id,'post')&&!szfNewspaperData(match))return toast('Gazete, MVP oylaması tamamlanınca yayımlanır.',true);
+ if(edition==='pre'&&!match)return toast('Gazete bulunamadı.',true);
+ if(edition!=='pre'&&!special&&!szfSavedEdition(id,'post')&&!szfNewspaperData(match))return toast('Gazete, MVP oylaması tamamlanınca yayımlanır.',true);
  document.getElementById('szf-news-overlay')?.remove();
  const layer=document.createElement('div');layer.id='szf-news-overlay';layer.className='szf-share-overlay szf-news-overlay';
- layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
+ layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(edition==='pre'?szfPreviewPaper(match):special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
  document.body.appendChild(layer);
  let generated=null,closed=false;
  const button=layer.querySelector('[data-news-export]');
@@ -1552,7 +1580,7 @@ function renderHome(){
  const future=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now()).sort((a,b)=>new Date(a.match_date)-new Date(b.match_date));
  const next=future[0];
  const preview=next&&Date.now()>=new Date(next.match_date).getTime()-72*3600000?next:null;
- return `<section class="home-landing">${next?homeNextMatchCard(next):`<div class="home-next"><small>SIRADAKİ MAÇ</small><h2>Henüz planlanmış maç yok</h2></div>`}${preview?szfPreviewPaper(preview)+'<div class="szf-home-news-actions" data-match="'+attrs(String(preview.id).slice(0,8))+'" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 auto 18px"><button type="button" class="btn lime" data-home-news-export="share">📸 Kaydet / Paylaş</button><span data-home-news-note aria-live="polite" style="width:100%;text-align:center;font-size:12px"></span></div>':''}<div class="szf-ball-plane-strip" role="img" aria-label="Futbol topu ilerlerken yeşil bir uçağa dönüşüyor">
+ return `<section class="home-landing">${next?homeNextMatchCard(next):`<div class="home-next"><small>SIRADAKİ MAÇ</small><h2>Henüz planlanmış maç yok</h2></div>`}${preview?szfHomePaperPreview(szfPreviewPaper(preview),preview.id,'pre'):''}<div class="szf-ball-plane-strip" role="img" aria-label="Futbol topu ilerlerken yeşil bir uçağa dönüşüyor">
  <svg viewBox="0 0 640 100" class="szf-ball-plane-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <defs><linearGradient id="szf-plane-v133" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e3ffd1"/><stop offset="1" stop-color="#9cf456"/></linearGradient></defs>
  <path d="M18 78 H622" stroke="#b9f46d" stroke-width="1" opacity=".13"/>
@@ -3501,7 +3529,7 @@ function bindContent(){
  await loadLeagueData();openMatchRosters.add(id);render();toast('Maç sonucu kaydedildi.');}));
  document.querySelectorAll('[data-add-event]').forEach(el=>el.addEventListener('click',()=>{if(!scoreEntryAllowed(el.dataset.addEvent))return toast('Gol ve asist girişi maç başladıktan 1 saat sonra açılır.',true);addEvent(el.dataset.addEvent)}));
  document.querySelectorAll('[data-mvp]').forEach(el=>el.addEventListener('click',()=>voteMvp(el.dataset.mvp)));
- document.querySelectorAll('[data-szf-newspaper]').forEach(el=>el.addEventListener('click',()=>szfOpenNewspaper(el.dataset.szfNewspaper)));
+ document.querySelectorAll('[data-szf-newspaper]').forEach(el=>el.addEventListener('click',()=>szfOpenNewspaper(el.dataset.szfNewspaper,el.dataset.newsEdition||'post')));
  document.querySelectorAll('[data-share-match]').forEach(el=>el.addEventListener('click',()=>shareMatchCard(el.dataset.shareMatch)));
  document.querySelectorAll('[data-match-scoreboard]').forEach(el=>el.addEventListener('click',()=>shareMatchCard(el.dataset.matchScoreboard)));
  document.querySelectorAll('[data-delete-event]').forEach(el=>el.addEventListener('click',async()=>{if(!confirm('Gol/asist kaydını sil?'))return;const {error}=await db.rpc('szf_delete_event_v53',{p_event:el.dataset.deleteEvent});if(error)return toast(formatError(error),true);await loadLeagueData();render()}));

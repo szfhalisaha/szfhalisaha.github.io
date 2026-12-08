@@ -1335,13 +1335,11 @@ async function szfOpenNewspaper(id){
  if(!special&&!szfSavedEdition(id,'post')&&!szfNewspaperData(match))return toast('Gazete, MVP oylaması tamamlanınca yayımlanır.',true);
  document.getElementById('szf-news-overlay')?.remove();
  const layer=document.createElement('div');layer.id='szf-news-overlay';layer.className='szf-share-overlay szf-news-overlay';
- layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><button type="button" class="btn ghost" data-news-download disabled>⬇ 2 HD PNG İndir</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
+ layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
  document.body.appendChild(layer);
  let generated=null,closed=false;
  const button=layer.querySelector('[data-news-export]');
  const note=layer.querySelector('[data-news-message]');
- const download=layer.querySelector('[data-news-download]');
- download.onclick=()=>{if(generated)szfNewsDownloadAll(generated);};
  const close=()=>{closed=true;layer.remove();if(generated)setTimeout(()=>szfNewsRelease(generated),120000);};
  layer.querySelector('[data-news-close]').onclick=close;
  layer.onclick=e=>{if(e.target===layer)close()};
@@ -1361,7 +1359,6 @@ async function szfOpenNewspaper(id){
    generated=result;
    preparing=false;
    button.disabled=false;button.textContent='📸 Kaydet / Paylaş';
-   download.disabled=false;
    szfNewsReady(result,note);
   }catch(err){
    if(closed)return;
@@ -1554,7 +1551,7 @@ function renderHome(){
  const future=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now()).sort((a,b)=>new Date(a.match_date)-new Date(b.match_date));
  const next=future[0];
  const preview=next&&Date.now()>=new Date(next.match_date).getTime()-72*3600000?next:null;
- return `<section class="home-landing">${next?homeNextMatchCard(next):`<div class="home-next"><small>SIRADAKİ MAÇ</small><h2>Henüz planlanmış maç yok</h2></div>`}${preview?szfPreviewPaper(preview)+'<div class="szf-home-news-actions" data-match="'+attrs(String(preview.id).slice(0,8))+'" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 auto 18px"><button type="button" class="btn lime" data-home-news-export="download">⬇ 2 HD PNG İndir</button><button type="button" class="btn ghost" data-home-news-export="share">📤 Paylaş</button><span data-home-news-note aria-live="polite" style="width:100%;text-align:center;font-size:12px"></span></div>':''}<div class="szf-ball-plane-strip" role="img" aria-label="Futbol topu ilerlerken yeşil bir uçağa dönüşüyor">
+ return `<section class="home-landing">${next?homeNextMatchCard(next):`<div class="home-next"><small>SIRADAKİ MAÇ</small><h2>Henüz planlanmış maç yok</h2></div>`}${preview?szfPreviewPaper(preview)+'<div class="szf-home-news-actions" data-match="'+attrs(String(preview.id).slice(0,8))+'" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 auto 18px"><button type="button" class="btn lime" data-home-news-export="share">📸 Kaydet / Paylaş</button><span data-home-news-note aria-live="polite" style="width:100%;text-align:center;font-size:12px"></span></div>':''}<div class="szf-ball-plane-strip" role="img" aria-label="Futbol topu ilerlerken yeşil bir uçağa dönüşüyor">
  <svg viewBox="0 0 640 100" class="szf-ball-plane-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <defs><linearGradient id="szf-plane-v133" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e3ffd1"/><stop offset="1" stop-color="#9cf456"/></linearGradient></defs>
  <path d="M18 78 H622" stroke="#b9f46d" stroke-width="1" opacity=".13"/>

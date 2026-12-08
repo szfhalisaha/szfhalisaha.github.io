@@ -1009,10 +1009,10 @@ function szfSavedNewsSection(s){
   const rows=[...body.matchAll(/(?:^|[.!?]\s+)([\p{L}][\p{L} .'-]*?),?\s+(?:ise\s+)?(\d+|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on)\s+maçta\s+(\d+|bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz|on)\s+galibiyetle\s+%(\d+(?:[,.]\d+)?)/gu)].map(m=>({name:m[1].trim(),played:parseNum(m[2]),wins:parseNum(m[3]),pct:Number(m[4].replace(',','.'))})).filter(x=>x.name&&x.played>0&&x.wins<=x.played&&x.pct>=0&&x.pct<=100&&Math.abs(x.pct-100*x.wins/x.played)<0.11);
   if(rows.length>=2){
    const cards=rows.map(x=>'<div style="min-width:0;flex:1 1 110px;background:#e5dfd0;color:#24221e;border:1px solid #c9c2b2;border-radius:5px;padding:12px;box-sizing:border-box"><div style="font-weight:800;font-size:13px;overflow-wrap:anywhere">'+esc(x.name.toLocaleUpperCase('tr-TR'))+'</div><div style="font-size:30px;line-height:1.2;font-weight:900;margin:5px 0">%'+esc(x.pct.toLocaleString('tr-TR'))+'</div><div style="font-size:11px;margin-bottom:8px">'+x.played+' maç · '+x.wins+' galibiyet</div><div role="meter" aria-label="Galibiyet oranı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+x.pct+'" style="height:7px;border-radius:10px;background:#c9c2b2;overflow:hidden"><div style="height:100%;width:'+x.pct+'%;background:#38774b;border-radius:10px"></div></div></div>').join('');
-   return '<section class="szf-news-third"><h3>'+esc(heading)+'</h3><div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">'+cards+'</div><p style="white-space:pre-wrap">'+esc(body)+'</p></section>';
+   return '<section class="szf-news-third"><h3 class="szf-news-subheadline">'+esc(heading)+'</h3><div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">'+cards+'</div><p style="white-space:pre-wrap">'+esc(body)+'</p></section>';
   }
  }
- if(body.trim()&&heading.length<=100&&heading===heading.toLocaleUpperCase('tr-TR'))return '<section class="szf-news-third"><h3>'+esc(heading)+'</h3><p style="white-space:pre-wrap">'+esc(body)+'</p></section>';
+ if(body.trim()&&heading.length<=100&&heading===heading.toLocaleUpperCase('tr-TR'))return '<section class="szf-news-third"><h3 class="szf-news-subheadline">'+esc(heading)+'</h3><p style="white-space:pre-wrap">'+esc(body)+'</p></section>';
  return '<section class="szf-news-third"><p style="white-space:pre-wrap">'+esc(s)+'</p></section>';
 }
 function szfSavedPaper(n){const pending='MVP oylaması henüz tamamlanmadı. Kazanan açıklandığında bu bölüm güncellenecek.';let newsBody=String(n.body||'');const mv=mvpStates[String(n.match_id)];if(n.edition==='post'&&newsBody.includes(pending)&&mv?.finished){const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));const d=szfNewspaperData(m);if(d?.winners?.length)newsBody=newsBody.replace(pending,d.winners.join(' ve ')+' — Maçın Adamı'+(d.winners.length>1?' ödülünü paylaştı.':' seçildi.')+' ('+Number(mv.winning_votes||0)+' oy).');else if(Number(mv.vote_count||0)===0)newsBody=newsBody.replace(pending,'Oylamada oy kullanılmadığı için Maçın Adamı seçilmedi.');}return '<article class="szf-news-paper"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc((()=>{const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));return m?matchDateText(m.match_date):'';})())+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-strip">'+(n.edition==='pre'?'MAÇ ÖNÜ ÖZEL':'MAÇ SONU ÖZEL SAYISI')+'</div><h1>'+esc(n.headline)+'</h1><p class="szf-news-deck">'+esc(n.summary)+'</p>'+newsBody.split(/\n\s*\n/).map(szfSavedNewsSection).join('')+'<footer>SZF SPOR</footer></article>';}
@@ -1193,7 +1193,7 @@ async function szfCaptureNewspaperPNG(source,filename){
  styleAll('.szf-news-deck',{fontSize:'16px'});
  styleAll('.szf-news-columns,.szf-news-interview-grid',{display:'grid',gridTemplateColumns:'minmax(0,1fr)',gap:'14px'});
  styleAll('.szf-news-columns>section+section',{borderLeft:'0',borderTop:'1px solid #b9b0a0',padding:'14px 0 0',marginTop:'0'});
- styleAll('.szf-news-columns h2,.szf-news-interview-grid h2',{fontSize:'21px'});
+ styleAll('.szf-news-columns h2,.szf-news-interview-grid h2',{fontSize:'24px'});
  styleAll('.szf-news-columns p,.szf-news-third p,.szf-news-bottom>span',{fontSize:'15px',lineHeight:'1.6'});
  styleAll('.szf-preview-odds',{fontSize:'25px'});
  styleAll('.szf-news-score',{gap:'16px'});
@@ -1438,7 +1438,7 @@ function szfPreviewPaper(match){
   const gossip=stories.length?stories.join(''):'<p>Bu haftanın kulislerinde taktik savaşları konuşuluyor; iki takım da kozlarını maç saatine saklıyor.</p>';
  const headline=complete?(Math.abs(avg(red)-avg(white))<1?'DENGELER BIÇAK SIRTI!':'SAHADA HESAPLAR KARIŞACAK!'):'SAHADA FIRTINA ÖNCESİ SESSİZLİK!';
  const newsSection=(title,body)=>'<section class="szf-preview-news-section"><div class="szf-news-kicker">'+title+'</div>'+body+'</section>';
- const subhead=(h)=>'<h2 style="font-size:21px;line-height:1.15;margin:8px 0 5px">'+esc(h.toLocaleUpperCase('tr-TR'))+'</h2>';
+ const subhead=(h)=>'<h2 class="szf-news-subheadline">'+esc(h.toLocaleUpperCase('tr-TR'))+'</h2>';
  const pickHeadline=(pool,i=0)=>pool[(Math.max(0,editionIndex)+i)%pool.length];
  const starHeadline=(p,i)=>{const n=name(p),st=streak(p),loss=lossStreak(p),g=p.id?Math.max(0,...playerEventCountsByMatch(p.id,'goal').values()):0;
   if(st.current>=2)return n+': '+pickHeadline(['Galibiyetin müdavimi','Kazanmaya alıştı','Seriyi bozmak yasak'],i);

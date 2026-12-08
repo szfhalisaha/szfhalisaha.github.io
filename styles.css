@@ -1688,3 +1688,28 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 
 /* v388: correct score occupies the entire market width, including mobile Safari */
 .coupon-market .szf-market-options[data-market-category="Maç skoru"]{grid-template-columns:minmax(0,1fr);width:100%;box-sizing:border-box}.coupon-market .szf-score-picker{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;padding:12px;gap:12px}.coupon-market .szf-score-picker-teams{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px}.coupon-market .szf-score-picker-teams label{min-width:0;display:grid;justify-items:stretch}.coupon-market .szf-score-picker-teams select{box-sizing:border-box;min-width:0;width:100%;max-width:100%;padding:8px 24px 8px 8px;font-size:1.15rem;text-align-last:center;appearance:auto;-webkit-appearance:menulist;color-scheme:dark}.coupon-market .szf-score-picker-quote{min-width:0;gap:12px;box-sizing:border-box}.coupon-market .szf-score-picker-quote span{min-width:0;overflow-wrap:anywhere}.coupon-market .szf-score-picker>.btn{width:100%;box-sizing:border-box}
+
+/* v428 — editorial headline hierarchy: newspaper ink, red rule, distinct headline block. */
+.szf-news-paper .szf-news-third>h3,
+.szf-news-paper .szf-news-third>h2,
+.szf-news-paper .szf-news-columns>section>h2,
+.szf-news-paper .szf-news-subheadline {
+  display:block;box-sizing:border-box;position:relative;
+  background:#eee5d5;color:#851c24;
+  border:0;border-left:5px solid #a31520;border-bottom:1px solid #cdbda6;
+  padding:11px 13px 12px;margin:12px 0 10px;
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:clamp(21px,5.1vw,29px);font-weight:900;line-height:1.13;
+  letter-spacing:-.035em;overflow-wrap:break-word;text-align:left;
+}
+.szf-news-paper .szf-news-third>h3:first-child,
+.szf-news-paper .szf-news-third>h2:first-child {margin-top:0}
+.szf-news-paper .szf-news-third>h3+p,
+.szf-news-paper .szf-news-third>h2+p,
+.szf-news-paper .szf-news-subheadline+p {margin-top:10px}
+.szf-news-paper .szf-news-kicker {
+  width:fit-content;max-width:100%;box-sizing:border-box;
+  color:#a31520;border-bottom:2px solid #a31520;
+  padding:0 0 4px;margin-bottom:9px;letter-spacing:.07em;
+}
+.szf-news-paper .szf-news-subheadline:not(:first-child) {margin-top:16px}

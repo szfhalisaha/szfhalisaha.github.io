@@ -994,6 +994,15 @@ let szfSavedNews=[];
 function szfSavedEdition(id,edition){return szfSavedNews.find(n=>String(n.match_id)===String(id)&&n.edition===edition&&n.published_at);}
 function szfSavedNewsSection(s){
  const lines=String(s).split('\n'),heading=lines.shift()||'',body=lines.join('\n');
+ if(heading.trim()==='ŞEREF TRİBÜNÜ'){
+  const odds=body.match(/(\d+(?:[,.]\d+)?)\s+oranlı kuponlarıyla/u)?.[1];
+  const sentence=body.match(/(?:^|[.!?]\s+)([^.!?]*\d+(?:,\d+)?\s+puan kazandı\.)/u)?.[1];
+  const rows=(sentence||'').split(/,\s+(?=[\p{L}])/u).map(t=>t.match(/^([\p{L}][\p{L} .'-]*?)\s+(?:ise\s+)?(\d+(?:[,.]\d+)?)(?:\s+puan kazandı\.)?$/u)?.slice(1)).filter(Boolean);
+  if(odds&&rows.length>=2){
+   const cards=rows.map(([name,points])=>'<div style="min-width:0;flex:1 1 115px;background:#e5dfd0;color:#24221e;border:1px solid #c9c2b2;border-radius:5px;padding:12px;text-align:center;box-sizing:border-box"><div style="font-size:24px;line-height:1.2;color:#99751e">🏆</div><div style="font-weight:800;font-size:13px;overflow-wrap:anywhere;margin-top:5px">'+esc(name)+'</div><div style="font-size:30px;line-height:1.2;font-weight:900;margin:6px 0 2px">'+esc(odds)+'</div><div style="font-size:11px">Kupon oranı</div><div style="margin-top:7px;color:#38774b;font-weight:800">'+esc(points)+' puan</div></div>').join('');
+   return '<section class="szf-news-third"><h3 style="text-align:center">🏆 '+esc(heading)+'</h3><div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">'+cards+'</div><p style="white-space:pre-wrap">'+esc(body.replace(sentence,'').replace(/\\s{2,}/g,' ').trim())+'</p></section>';
+  }
+ }
  if(heading.trim()==='GALİBİYETİN ABONELERİ'){
   const nums={'bir':1,'iki':2,'üç':3,'dört':4,'beş':5,'altı':6,'yedi':7,'sekiz':8,'dokuz':9,'on':10};
   const parseNum=x=>/^\d+$/.test(x)?Number(x):nums[x.toLocaleLowerCase('tr-TR')];

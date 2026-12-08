@@ -1402,10 +1402,10 @@ function szfDecorateNewsWriters(paper){
   if(photo){
    const img=document.createElement('img');img.crossOrigin='anonymous';img.alt=name+' için kullanılan temsili arşiv fotoğrafı';img.width=84;img.height=104;img.decoding='async';
    const credit=document.createElement('small');credit.className='szf-news-photo-credit';credit.hidden=true;
-   const source=document.createElement('a');source.href=photo[1]?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(photo[1]):photo[0];source.target='_blank';source.rel='noopener noreferrer';source.textContent='Fotoğraf: '+photo[2];
+   const source=document.createElement('a');source.href=photo[1]?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(photo[1]):photo[0];source.target='_blank';source.rel='noopener noreferrer';source.textContent=photo[2];
    credit.append(source);
    if(photo[3]&&photo[4]){const license=document.createElement('a');license.href=photo[4];license.target='_blank';license.rel='noopener noreferrer';license.textContent=photo[3];credit.append(' · ',license,' · Boyutlandırılmış');}
-   img.addEventListener('load',()=>{visual.classList.add('has-photo');credit.hidden=false;});
+   img.addEventListener('load',()=>{visual.classList.add('has-photo');if(photo[3]&&photo[4])credit.hidden=false;});
    img.addEventListener('error',()=>{
     if(!img.dataset.directRetry){img.dataset.directRetry='1';img.removeAttribute('crossorigin');img.src=photo[0];return;}
     visual.classList.remove('has-photo');img.remove();credit.remove();

@@ -1779,3 +1779,12 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .szf-news-paper .szf-news-photo-credit{font:9px/1.4 Arial,sans-serif;color:#615b50;margin-top:8px}
 .szf-news-writer-referee .szf-news-writer-role{color:#755a1a}
 @media(max-width:420px){.szf-news-paper .szf-news-writer-card{grid-template-columns:70px minmax(0,1fr);gap:11px;padding:14px 0}.szf-news-paper .szf-news-writer-visual{width:70px;height:88px}.szf-news-paper .szf-news-writer-text .szf-news-writer-comment{font-size:15px}}
+
+/* SZF SPOR — Man of the Match award. */
+.szf-news-paper .szf-news-mvp-award{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:13px 0 16px;padding:15px 10px 17px;background:#f7f1e3;border:1px solid #ccb682;text-align:center;break-inside:avoid}
+.szf-mvp-award-art{width:100%;max-width:230px;line-height:0}
+.szf-mvp-award-art svg{display:block;width:100%;height:auto}
+.szf-news-mvp-award figcaption{width:100%;padding:0;margin:0}
+.szf-mvp-award-label{font:800 11px/1.5 Arial,sans-serif;letter-spacing:.18em;color:#795b25;margin:2px 0 8px}
+.szf-mvp-award-winner{font:900 25px/1.18 Georgia,'Times New Roman',serif;color:#29221a;overflow-wrap:anywhere;text-transform:uppercase}
+@media(max-width:420px){.szf-mvp-award-winner{font-size:22px}.szf-mvp-award-art{max-width:195px}}

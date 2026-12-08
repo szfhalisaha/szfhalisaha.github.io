@@ -1752,3 +1752,17 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .szf-news-home-open{display:flex;justify-content:center;margin-top:16px}
 .szf-news-home-open .btn{width:100%;max-width:320px}
 .szf-news-actions [data-news-message]:empty{display:none}
+
+/* Editorial writer portraits, with visible satire and image attribution. */
+.szf-news-writer-card{display:flex;align-items:flex-start;gap:12px;border-top:1px solid #c9c0ae;padding:13px 0;margin:10px 0;break-inside:avoid;text-align:left}
+.szf-news-writer-visual{position:relative;flex:0 0 60px;width:60px;height:75px;overflow:hidden;border:1px solid #b9b0a0;border-radius:4px;background:#ded7c8;box-sizing:border-box}
+.szf-news-writer-initials{position:absolute;inset:0;display:grid;place-items:center;font:700 23px Georgia,serif;color:#7e282b}
+.szf-news-writer-visual img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;background:#ded7c8}
+.szf-news-writer-visual.has-photo img{opacity:1}
+.szf-news-writer-text{flex:1;min-width:0}
+.szf-news-paper .szf-news-writer-text h2,.szf-news-paper .szf-news-writer-text h3{font-size:18px;line-height:1.2;margin:0 0 5px;color:#24221e}
+.szf-news-paper .szf-news-writer-text p{margin:0 0 7px;color:#252525;font-size:15px;line-height:1.5}
+.szf-news-writer-parody{font:700 10px/1.4 Arial,sans-serif;letter-spacing:.015em;color:#8b2929;margin:4px 0}
+.szf-news-photo-credit{display:block;font:10px/1.35 Arial,sans-serif;color:#555;margin-top:4px;overflow-wrap:anywhere}
+.szf-news-photo-credit[hidden]{display:none}
+.szf-news-photo-credit a{color:inherit;text-decoration:underline}

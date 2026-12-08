@@ -1013,7 +1013,8 @@ function szfNewsTitle(h,main=false){
  return '<'+tag+' class="'+(main?'szf-news-group-title':'szf-news-subheadline')+'"><span class="szf-news-head-icon" aria-hidden="true">'+szfNewsHeadlineIcon(h)+'</span><span>'+esc(h)+'</span></'+tag+'>';
 }
 function szfSavedNewsSection(s){
- const lines=String(s).split('\n'),heading=lines.shift()||'',body=lines.join('\n');
+ const lines=String(s).split('\n'),heading=lines.shift()||'';let body=lines.join('\n');
+ if(/^(MAÇIN ADAMI|ORTAK MVP)(?:\s|$|[:·–-])/u.test(heading.trim().toLocaleUpperCase('tr-TR')))body=body.replace(/^[^\n—]+\s*—\s*Maçın Adamı (?:seçildi|ödülünü paylaştı)\.\s*/u,'');
  if(heading.trim()==='ŞEREF TRİBÜNÜ'){
   const odds=body.match(/(\d+(?:[,.]\d+)?)\s+oranlı kuponlarıyla/u)?.[1];
   const sentence=body.match(/(?:^|[.!?]\s+)([^.!?]*\d+(?:,\d+)?\s+puan kazandı\.)/u)?.[1];
@@ -1071,7 +1072,7 @@ function szfNewsMvpPraise(m,d){
   if(ast)return name+', '+ast+' asistle takım arkadaşlarını golle buluşturdu ve gecenin alkışlarını topladı.';
   return name+', sahadaki performansıyla arkadaşlarının takdirini kazandı.';
  });
- return names.join(' ve ')+' — '+(names.length>1?'Maçın Adamı ödülünü paylaştı.':'Maçın Adamı seçildi.')+'\n'+descriptions.join(' ')+' '+(names.length>1?'Gecenin yıldızlarına tebrikler!':'SZF Spor’dan gecenin yıldızına alkışlar!');
+ return descriptions.join(' ')+' '+(names.length>1?'Gecenin yıldızlarına tebrikler!':'SZF Spor’dan gecenin yıldızına alkışlar!');
 }
 function szfSavedPaper(n){const pending='MVP oylaması henüz tamamlanmadı. Kazanan açıklandığında bu bölüm güncellenecek.';let newsBody=String(n.body||'');const mv=mvpStates[String(n.match_id)];if(n.edition==='post'&&newsBody.includes(pending)&&mv?.finished){const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));const d=szfNewspaperData(m);if(d?.winners?.length)newsBody=newsBody.replace(pending,szfNewsMvpPraise(m,d));else if(Number(mv.vote_count||0)===0)newsBody=newsBody.replace(pending,'Oylamada oy kullanılmadığı için Maçın Adamı seçilmedi.');}return '<article class="szf-news-paper"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc((()=>{const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));return m?matchDateText(m.match_date):'';})())+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-strip">'+(n.edition==='pre'?'MAÇ ÖNÜ ÖZEL':'MAÇ SONU ÖZEL SAYISI')+'</div><h1>'+(/BEYAZ\s+FIRTINA/.test(String(n.headline).toLocaleUpperCase('tr-TR'))&&!String(n.headline).includes('❄')?'❄️ ':'')+esc(n.headline)+'</h1><p class="szf-news-deck">'+esc(n.summary)+'</p>'+szfSavedNewsBody(newsBody)+'<footer>SZF SPOR</footer></article>';}
 async function szfLoadSavedNews(){if(!db)return;try{const {data,error}=await db.from('szf_news_editions').select('*').not('published_at','is',null);if(!error)szfSavedNews=data||[];}catch(e){console.warn('Gazete kayıtları',e);}}

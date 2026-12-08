@@ -1052,7 +1052,26 @@ function szfSavedNewsBody(body){
  if(performance)output+='</section>';
  return output;
 }
-function szfSavedPaper(n){const pending='MVP oylaması henüz tamamlanmadı. Kazanan açıklandığında bu bölüm güncellenecek.';let newsBody=String(n.body||'');const mv=mvpStates[String(n.match_id)];if(n.edition==='post'&&newsBody.includes(pending)&&mv?.finished){const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));const d=szfNewspaperData(m);if(d?.winners?.length)newsBody=newsBody.replace(pending,d.winners.join(' ve ')+' — Maçın Adamı'+(d.winners.length>1?' ödülünü paylaştı.':' seçildi.')+' ('+Number(mv.winning_votes||0)+' oy).');else if(Number(mv.vote_count||0)===0)newsBody=newsBody.replace(pending,'Oylamada oy kullanılmadığı için Maçın Adamı seçilmedi.');}return '<article class="szf-news-paper"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc((()=>{const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));return m?matchDateText(m.match_date):'';})())+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-strip">'+(n.edition==='pre'?'MAÇ ÖNÜ ÖZEL':'MAÇ SONU ÖZEL SAYISI')+'</div><h1>'+esc(n.headline)+'</h1><p class="szf-news-deck">'+esc(n.summary)+'</p>'+szfSavedNewsBody(newsBody)+'<footer>SZF SPOR</footer></article>';}
+function szfNewsMvpPraise(m,d){
+ const names=d.winners,matchId=String(m.id),cards=new Map(currentCards().map(c=>[String(c.id),c.display_name]));
+ const guests=extras.guests.filter(g=>String(g.match_id)===matchId);
+ const assists=new Map();
+ for(const e of extras.events.filter(e=>String(e.match_id)===matchId&&e.kind==='assist')){
+  const g=e.guest_id?guests.find(x=>String(x.id)===String(e.guest_id)):null;
+  const raw=g?(cards.get(String(linkedPlayerId(g)))||g.display_name):(cards.get(String(e.player_id))||publicProfiles.find(p=>String(p.id)===String(e.player_id))?.display_name);
+  if(raw){const name=formatPersonName(raw);assists.set(name,(assists.get(name)||0)+1);}
+ }
+ const descriptions=names.map(name=>{
+  const goals=d.topScorers.find(x=>x[0]===name)?.[1]||0,ast=assists.get(name)||0;
+  if(goals&&ast)return name+', '+goals+' gol ve '+ast+' asistle gecenin en çok konuşulan isimlerinden biri oldu.';
+  if(goals>=3)return name+', '+goals+' golle fileleri havalandırarak gecenin yıldızları arasına adını yazdırdı.';
+  if(goals)return name+', '+goals+' golle skora katkı verirken sahadaki performansıyla da alkış topladı.';
+  if(ast)return name+', '+ast+' asistle takım arkadaşlarını golle buluşturdu ve gecenin alkışlarını topladı.';
+  return name+', sahadaki performansıyla arkadaşlarının takdirini kazandı.';
+ });
+ return names.join(' ve ')+' — '+(names.length>1?'Maçın Adamı ödülünü paylaştı.':'Maçın Adamı seçildi.')+'\n'+descriptions.join(' ')+' '+(names.length>1?'Gecenin yıldızlarına tebrikler!':'SZF Spor’dan gecenin yıldızına alkışlar!');
+}
+function szfSavedPaper(n){const pending='MVP oylaması henüz tamamlanmadı. Kazanan açıklandığında bu bölüm güncellenecek.';let newsBody=String(n.body||'');const mv=mvpStates[String(n.match_id)];if(n.edition==='post'&&newsBody.includes(pending)&&mv?.finished){const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));const d=szfNewspaperData(m);if(d?.winners?.length)newsBody=newsBody.replace(pending,szfNewsMvpPraise(m,d));else if(Number(mv.vote_count||0)===0)newsBody=newsBody.replace(pending,'Oylamada oy kullanılmadığı için Maçın Adamı seçilmedi.');}return '<article class="szf-news-paper"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc((()=>{const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));return m?matchDateText(m.match_date):'';})())+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-strip">'+(n.edition==='pre'?'MAÇ ÖNÜ ÖZEL':'MAÇ SONU ÖZEL SAYISI')+'</div><h1>'+esc(n.headline)+'</h1><p class="szf-news-deck">'+esc(n.summary)+'</p>'+szfSavedNewsBody(newsBody)+'<footer>SZF SPOR</footer></article>';}
 async function szfLoadSavedNews(){if(!db)return;try{const {data,error}=await db.from('szf_news_editions').select('*').not('published_at','is',null);if(!error)szfSavedNews=data||[];}catch(e){console.warn('Gazete kayıtları',e);}}
 setInterval(async()=>{if(!db||!user)return;const old=JSON.stringify(szfSavedNews);const rotationBefore=JSON.stringify([szfWriterCounts,szfPreWriterSnapshots]);await Promise.all([szfLoadSavedNews(),szfLoadWriterRotation()]);if(view==='home'&&(old!==JSON.stringify(szfSavedNews)||rotationBefore!==JSON.stringify([szfWriterCounts,szfPreWriterSnapshots])))render();},60000);
 
@@ -1230,7 +1249,7 @@ async function szfCaptureNewspaperPNG(source,filename){
  styleAll('.szf-news-deck',{fontSize:'16px'});
  styleAll('.szf-news-columns,.szf-news-interview-grid',{display:'grid',gridTemplateColumns:'minmax(0,1fr)',gap:'14px'});
  styleAll('.szf-news-columns>section+section',{borderLeft:'0',borderTop:'1px solid #b9b0a0',padding:'14px 0 0',marginTop:'0'});
- styleAll('.szf-news-columns h2,.szf-news-interview-grid h2',{fontSize:'24px'});
+ styleAll('.szf-news-columns h2,.szf-news-interview-grid h2,.szf-news-subheadline',{fontSize:'18px'});
  styleAll('.szf-news-columns p,.szf-news-third p,.szf-news-bottom>span',{fontSize:'15px',lineHeight:'1.6'});
  styleAll('.szf-preview-odds',{fontSize:'25px'});
  styleAll('.szf-news-score',{gap:'16px'});
@@ -1241,6 +1260,12 @@ async function szfCaptureNewspaperPNG(source,filename){
   if(document.fonts?.ready)await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
   // Balance the two pages at complete editorial blocks, not through text.
   const date=source.querySelector('.szf-news-topline span:nth-child(2)')?.textContent||'';
+  // Treat each performance story as a separate breakable unit for balanced export.
+  for(const group of [...paper.querySelectorAll(':scope > .szf-news-performance-group')]){
+   const title=group.querySelector(':scope > .szf-news-group-title');
+   const stories=[...group.children].filter(el=>el!==title);
+   if(stories.length){stories[0].prepend(title);for(const story of stories){story.classList.add('szf-news-performance-export');group.before(story);}group.remove();}
+  }
   const original=[...paper.children],deck=original.findIndex(el=>el.classList.contains('szf-news-deck')),footer=original.find(el=>el.tagName==='FOOTER');
   const blocks=original.slice(Math.max(0,deck+1)).filter(el=>el!==footer);
   const heights=blocks.map(el=>el.getBoundingClientRect().height+(parseFloat(getComputedStyle(el).marginTop)||0)+(parseFloat(getComputedStyle(el).marginBottom)||0));

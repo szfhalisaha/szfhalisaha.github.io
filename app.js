@@ -1432,6 +1432,21 @@ function szfDecorateNewsWriters(paper){
  }
 }
 
+/* Draw the award locally so the name and trophy survive PNG export. */
+function szfDecorateMvpAward(paper,match){
+ if(!paper||!match)return;
+ const names=szfNewspaperData(match)?.winners||[];
+ if(!names.length)return;
+ const heading=[...paper.querySelectorAll('h2,h3,.szf-news-kicker,.szf-news-section-band')].find(el=>/^(?:🏆\s*)?(?:MAÇIN ADAMI|ORTAK MVP)(?:\s*[:·–-]|\s*$)/u.test(el.textContent.trim().toLocaleUpperCase('tr-TR')));
+ if(!heading||heading.parentElement.querySelector('.szf-news-mvp-award'))return;
+ const award=document.createElement('figure');award.className='szf-news-mvp-award';
+ award.innerHTML='<div class="szf-mvp-award-art" aria-hidden="true"><svg viewBox="0 0 260 158" xmlns="http://www.w3.org/2000/svg" width="260" height="158"><defs><linearGradient id="szfAwardGold" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#94621d"/><stop offset=".22" stop-color="#f3d27a"/><stop offset=".5" stop-color="#fff0a9"/><stop offset=".72" stop-color="#cf9d39"/><stop offset="1" stop-color="#916021"/></linearGradient></defs><ellipse cx="130" cy="145" rx="71" ry="7" fill="#9b8151" opacity=".17"/><path d="M91 28H63V40Q63 75 101 78M169 28H197V40Q197 75 159 78" fill="none" stroke="#b58430" stroke-width="8" stroke-linecap="round"/><path d="M91 28H63V40Q63 75 101 78M169 28H197V40Q197 75 159 78" fill="none" stroke="#e6bd61" stroke-width="3" stroke-linecap="round"/><path d="M83 17H177L172 47Q168 78 141 89V112H119V89Q92 78 88 47Z" fill="url(#szfAwardGold)" stroke="#94621d" stroke-width="1.5"/><path d="M100 23Q103 61 121 75" fill="none" stroke="#fff2bd" stroke-width="3" opacity=".8"/><path d="M130 29L136 42L151 44L140 54L143 69L130 62L117 69L120 54L109 44L124 42Z" fill="#79521b" stroke="#fff0af" stroke-width="1.2"/><path d="M119 103H141L152 118H108Z" fill="url(#szfAwardGold)" stroke="#94621d"/><rect x="100" y="117" width="60" height="7" rx="2" fill="#c59a46"/><path d="M93 124H167L173 141H87Z" fill="#252725" stroke="#161817"/><rect x="112" y="128" width="36" height="8" rx="1" fill="#d0a84e"/><path d="M45 13l3 6 6 3-6 3-3 6-3-6-6-3 6-3ZM212 60l3 5 5 3-5 3-3 5-3-5-5-3 5-3Z" fill="#c49a45"/></svg></div><figcaption><div class="szf-mvp-award-label">MAN OF THE MATCH</div><div class="szf-mvp-award-winner"></div></figcaption>';
+ award.querySelector('.szf-mvp-award-winner').textContent=names.join(' & ');
+ const next=heading.nextElementSibling;
+ if(next?.matches('h2,h3')&&[names.join(' & '),names.join(' ve '),names.join(', ')].some(s=>s.toLocaleUpperCase('tr-TR')===next.textContent.trim().toLocaleUpperCase('tr-TR')))next.remove();
+ heading.after(award);
+}
+
 async function szfOpenNewspaper(id,edition='post'){
  const activeSpecial=szfEmreSpecialActive()?szfEmreSpecialMatch():null;
  const special=!!activeSpecial&&(id==='emre-17-kasim-2026'||String(id)===String(activeSpecial.id));
@@ -1443,6 +1458,7 @@ async function szfOpenNewspaper(id,edition='post'){
  layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(edition==='pre'?szfPreviewPaper(match):special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
  document.body.appendChild(layer);
  szfDecorateNewsWriters(layer.querySelector('.szf-news-paper'));
+ if(edition==='post')szfDecorateMvpAward(layer.querySelector('.szf-news-paper'),special?activeSpecial:match);
  let generated=null,closed=false;
  const button=layer.querySelector('[data-news-export]');
  const note=layer.querySelector('[data-news-message]');

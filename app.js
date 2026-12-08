@@ -1393,7 +1393,8 @@ function szfDecorateNewsWriters(paper){
   const content=document.createElement('div');content.className='szf-news-writer-text';
 
   const title=document.createElement('div');title.className='szf-news-writer-name';title.textContent=name;
-  content.append(title);
+  const role=document.createElement('div');role.className='szf-news-writer-role';role.textContent=referee?'HAKEM GÖZÜYLE':'KÖŞE YAZISI';
+  content.append(role,title);
   const isHeading=el.matches('h2,h3');
   const next=isHeading?el.nextElementSibling:null;
   const original=el.textContent.trim();

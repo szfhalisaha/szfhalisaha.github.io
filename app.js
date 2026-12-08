@@ -943,38 +943,21 @@ function szfNewsScoreComment(m,d){
 /* v262 — Maç sonu köşe yazarları: maçın gerçek skoruna ve MVP sonucuna bağlı parodi yorumlar. */
 const szfSportsWriters=["Serdar Ali Çekirdekler","Uğur Karayollukçu","Mehmet Demirgöl","Rıdvan Dilim","Sergen Alçın","Nihat Çaycı","Sinan Yengin","Uğur Menemen","Şansal Küçüka","Ömer Üfürdül","Ali Gece","Emre Özkan","Cem Düzdar","Serhat Sakın","Kaya Anahtarcıoğlu","Abdülkerim Durur","Rasim Ozan Samsunlu","Levent Düzemen","Güntekin Ret","Önder Üzen","Ümit Uzat","Emre Dar","Ilgaz Pınar","Yağız Şampuancıoğlu","Batuhan Akdeniz"];
 const szfRefereeWriters=["Erman Torpiloğlu","Ahmet Çakmaz","Fırat Karanlıkus","Bünyamin Tozar","Mustafa Çullu","Bülent Kaldırım"];
-// One count per actual saved edition; historical records below are only known contributors.
-const szfKnownWriterHistory=[
- {match_id:'f3143a21-49b5-4f69-b06f-5577b31aff8f',edition:'post',names:['Uğur Karayollukçu','Nihat Çaycı','Batuhan Akdeniz','Bünyamin Tozar']},
- {match_id:'44e19438-5012-4879-a2a0-78cf7865c793',edition:'pre',names:['Serhat Sakın','Uğur Menemen','Mustafa Çullu']}
-];
-function szfWriterNamesInEdition(n){
- const body=String(n?.body||'');
- return [...szfSportsWriters,...szfRefereeWriters].filter(name=>body.includes(name+':')||body.includes(name+'\n'));
-}
-function szfWriterHistory(rows){
- const map=new Map(szfKnownWriterHistory.map(n=>[n.match_id+'|'+n.edition,n]));
- for(const n of rows||[])map.set(n.match_id+'|'+n.edition,{...n,names:szfWriterNamesInEdition(n)});
- return map;
+let szfWriterCounts=[],szfPreWriterSnapshots=[];
+async function szfLoadWriterRotation(){
+ if(!db||!user)return;
+ const [counts,plans]=await Promise.all([db.from('szf_writer_counts_v421').select('*'),db.from('szf_pre_writer_snapshot_v421').select('match_id,names,frozen_at,source')]);
+ if(!counts.error)szfWriterCounts=counts.data||[];
+ if(!plans.error)szfPreWriterSnapshots=plans.data||[];
 }
 function szfRotatingWriters(match,names,edition='pre'){
- const start=Date.parse('2026-11-23T00:00:00+03:00');
- if(new Date(match.match_date).getTime()<start)return null;
- const ordered=[...leagueMatches.filter(m=>new Date(m.match_date).getTime()>=start&&String(m.id)!==String(match.id)),match].sort((a,b)=>new Date(a.match_date)-new Date(b.match_date)||String(a.id).localeCompare(String(b.id)));
- const counts=new Map([...names,...szfRefereeWriters].map(n=>[n,0]));
- const history=szfWriterHistory(szfSavedNews);
- let previous=new Set(),sameMatch=new Set();
- for(const m of ordered){
-  sameMatch=new Set();
-  for(const kind of ['pre','post']){
-   const pick=(pool,k)=>[...pool].sort((a,b)=>Number(previous.has(a)||sameMatch.has(a))-Number(previous.has(b)||sameMatch.has(b))||counts.get(a)-counts.get(b)||pool.indexOf(a)-pool.indexOf(b)).slice(0,k);
-   const actual=history.get(m.id+'|'+kind)?.names;
-   const selected=actual?.length?actual:[...pick(names,3),...pick(szfRefereeWriters,1)];
-   if(String(m.id)===String(match.id)&&kind===edition)return selected;
-   for(const n of selected){counts.set(n,(counts.get(n)||0)+1);sameMatch.add(n);}
-   previous=new Set(selected);
-  }
- }
+ const snapshot=szfPreWriterSnapshots.find(x=>String(x.match_id)===String(match.id));
+ if(edition==='pre'&&snapshot?.names?.length)return [...snapshot.names];
+ if(!szfWriterCounts.length)return null;
+ const counts=new Map(szfWriterCounts.map(x=>[x.name,Number(x.pre_count)+Number(x.post_count)]));
+ const preNames=new Set(edition==='post'?snapshot?.names||[]:[]);
+ const pick=(pool,n)=>[...pool].sort((a,b)=>(counts.get(a)||0)-(counts.get(b)||0)||Number(preNames.has(a))-Number(preNames.has(b))||pool.indexOf(a)-pool.indexOf(b)).slice(0,n);
+ return [...pick(names,3),...pick(szfRefereeWriters,1)];
 }
 const szfExtraWriterVoices={"Sergen Alçın":["Ya kardeşim, kadro değil sahadaki iş önemli.","Bana sonucu getiren hamleyi gösterin, gerisi hikâye."],"Nihat Çaycı":["Bakın arkadaşlar, mücadele çok önemli!","Bu işin hakkını veren oyuncuya ayrı parantez açmak lazım."],"Ali Gece":["Oyunun ritmini kolektif hareket belirleyecek.","Futbolu yalnızca skor üzerinden okumayalım."],"Emre Özkan":["Takımların geçişlerdeki karar kalitesi belirleyici olabilir.","Sonucu değerlendirirken takım yerleşimini de hesaba katmak lazım."],"Cem Düzdar":["Futbol birlikte düşünme meselesidir.","Tabela oyunun tamamını anlatmaz."],"Serhat Sakın":["Arkadaş, sahaya çıkıyorsan sorumluluk alacaksın!","Ben mücadele görmek isterim, isimlerin arkasına saklanmayın!"],"Kaya Anahtarcıoğlu":["Basit tercihleri doğru yapan avantaj sağlar.","Özgüven kadar takım uyumu da önemli."],"Abdülkerim Durur":["Kardeşim, önce mücadele edeceksin!","Sahada alın teri olmadan başarı gelmez."],"Rasim Ozan Samsunlu":["Bu maç çok konuşulacak, ben size söyleyeyim!","Bu sonucun yankısı büyük olur!"],"Levent Düzemen":["Takım disiplini ve oyun ciddiyeti şart.","Sorumluluk alanların hakkını teslim etmek gerekir."],"Güntekin Ret":["Şimdi asıl soru şu: plan sahaya nasıl yansıyacak?","Bu tabloyu bireysel ve kolektif açıdan değerlendirelim."],"Önder Üzen":["Destek açıları ve oyuncular arası mesafeler kritik.","Oyuncuların birbirine sunduğu pas seçenekleri de değerlendirilmeli."],"Ümit Uzat":["Teknik adam gözüyle söylüyorum, herkes görevini yapacak.","Organizasyon olmadan bireysel kalite yetmez."],"Emre Dar":["Bu maçtan çok konuşulacak isimler çıkabilir!","İddian varsa sahada göstereceksin!"],"Ilgaz Pınar":["Rakibin bıraktığı alanları kullanmak önemli olacak.","Topa sahip olmakla oyunu kontrol etmek aynı şey değil."],"Yağız Şampuancıoğlu":["Beklentileri somut kadro verileriyle karşılaştıralım.","Performansın devamlılığı önümüzdeki haftalar için önemli."],"Batuhan Akdeniz":["Abi, futbolcu dediğin fırsat geldiğinde sorumluluk alır!","Sahada cesaret göstereceksin abi, bu iş böyle."],"Fırat Karanlıkus":["Temasın niteliği ve doğal hareket ayrı değerlendirilmeli.","Görüntü olmadan kesin karar vermek doğru olmaz."],"Bünyamin Tozar":["Hakemin görüş açısı ve pozisyona yakınlığı önemli.","Benzer temaslarda aynı kriter uygulanmalı."],"Mustafa Çullu":["Oyun kuralları kişiye göre değişmez.","Pozisyonun bütününü görmeden ihlal hükmü vermem."],"Bülent Kaldırım":["Müdahalenin şiddeti ve topa oynama ihtimali önemli.","Hakemin tutarlılığı oyunun güvenini sağlar."]};
 function szfPostMatchColumnists(match,data){
@@ -1008,7 +991,7 @@ let szfSavedNews=[];
 function szfSavedEdition(id,edition){return szfSavedNews.find(n=>String(n.match_id)===String(id)&&n.edition===edition&&n.published_at);}
 function szfSavedPaper(n){return '<article class="szf-news-paper"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-strip">'+(n.edition==='pre'?'MAÇ ÖNÜ ÖZEL':'MAÇ SONU ÖZEL SAYISI')+'</div><h1>'+esc(n.headline)+'</h1><p class="szf-news-deck">'+esc(n.summary)+'</p>'+String(n.body).split(/\n\s*\n/).map(s=>'<section class="szf-news-third"><p style="white-space:pre-wrap">'+esc(s)+'</p></section>').join('')+'<footer>SZF SPOR</footer></article>';}
 async function szfLoadSavedNews(){if(!db)return;try{const {data,error}=await db.from('szf_news_editions').select('*').not('published_at','is',null);if(!error)szfSavedNews=data||[];}catch(e){console.warn('Gazete kayıtları',e);}}
-setInterval(async()=>{if(!db||!user)return;const old=JSON.stringify(szfSavedNews);await szfLoadSavedNews();if(view==='home'&&old!==JSON.stringify(szfSavedNews))render();},60000);
+setInterval(async()=>{if(!db||!user)return;const old=JSON.stringify(szfSavedNews);const rotationBefore=JSON.stringify([szfWriterCounts,szfPreWriterSnapshots]);await Promise.all([szfLoadSavedNews(),szfLoadWriterRotation()]);if(view==='home'&&(old!==JSON.stringify(szfSavedNews)||rotationBefore!==JSON.stringify([szfWriterCounts,szfPreWriterSnapshots])))render();},60000);
 
 function szfNewspaperMarkup(id){
  const saved=szfSavedEdition(id,'post');if(saved)return szfSavedPaper(saved);
@@ -1337,7 +1320,7 @@ function szfPreviewPaper(match){
  const taunts=['“Bu hafta rakibe topu ancak maçtan sonra veririz!”','“Onlar plan yapadursun, biz golleri sayarız!”','“Maçtan sonra bahane değil skor konuşulsun!”','“Sahada görüşürüz, gazeteye değil tabelaya bakın!”'];
  const columnists=szfSportsWriters;
  const index=new Date(match.match_date).getDate()%10;
- const writerNames=szfRotatingWriters(match,columnists)||[columnists[index],columnists[(index+3)%10],columnists[(index+7)%10]];
+ const writerNames=szfRotatingWriters(match,columnists)||[columnists[index],columnists[(index+3)%10],columnists[(index+7)%10],szfRefereeWriters[index%szfRefereeWriters.length]];
  const harshEdition=String(match.id)==='44e19438-5012-4879-a2a0-78cf7865c793';
  if(harshEdition&&!writerNames.includes('Serhat Sakın')){const slot=writerNames.indexOf('Sinan Yengin');if(slot>=0){const existing=writerNames.indexOf('Serhat Sakın');if(existing>=0&&existing!==slot){writerNames[existing]=columnists.find(n=>!writerNames.includes(n)&&n!=='Sinan Yengin'&&n!=='Mehmet Demirgöl');}writerNames[slot]='Serhat Sakın';}else if(!writerNames.includes('Serhat Sakın')){writerNames[0]='Serhat Sakın';}const refereeSlot=writerNames.findIndex(n=>szfRefereeWriters.includes(n));if(refereeSlot>=0)writerNames[refereeSlot]=writerNames[refereeSlot]==='Bünyamin Tozar'?'Mustafa Çullu':'Bünyamin Tozar';else writerNames[writerNames.length-1]='Bünyamin Tozar';}
  // Rekor haberinde geçen oyuncuları köşe yazılarında tekrar etmeyelim.
@@ -1371,7 +1354,7 @@ function szfPreviewPaper(match){
   return facts[turn%facts.length]+' '+pool[turn%pool.length];
  };
  const engin=roster.find(p=>/^Engin/i.test(name(p)))||cards.filter(c=>/^Engin/i.test(c.display_name||'')).map(c=>({id:c.id,name:c.display_name}))[0];
- const writers=writerNames.map((w,i)=>{if(harshEdition&&['Bünyamin Tozar','Mustafa Çullu'].includes(w)){const target=roster.find(p=>String(p.name||'').toLocaleLowerCase('tr-TR').startsWith('ismail'));if(target){subjects[i]=target;return [w,`Bu hafta hakem İsmail'e özellikle dikkat etsin! Şimdiden uyarıyorum, en ufak temasta kendini yere bırakıp penaltı beklemesin. Halı sahada Oscar dağıtmıyoruz kardeşim, düdüğü hakem çalar, oyuncu değil!`];}}if(harshEdition&&w==='Serhat Sakın'){const target=roster.find(p=>/^Necati\b/i.test(name(p)))||subjects[i]||roster[0];if(target){subjects[i]=target;return [w,`Necati'yi bu hafta kadroya yazmışlar ama ben daha kalemle yazmam, kurşun kalemle yazarım! Geçen haftayı gördük. Pazartesi sahada görelim de ondan sonra konuşalım. Bu sefer son dakika haberi değil, son dakika golü bekliyoruz kardeşim!`];}}if(w==='Ahmet Çakmaz'&&new Date(match.match_date).getTime()>=Date.parse('2026-11-29T00:00:00+03:00')&&new Date(match.match_date).getTime()<Date.parse('2026-12-02T00:00:00+03:00')){const bedirhan=roster.find(p=>/^Bedirhan/i.test(name(p)));if(bedirhan){subjects[i]=bedirhan;return [w,writerComment(w,bedirhan,i)];}}if(w==='Mehmet Demirgöl'){const replacement=columnists.find(x=>!writerNames.includes(x)&&x!=='Mehmet Demirgöl');if(engin)subjects[i]=engin;return [replacement,writerComment(replacement,engin||subjects[i]||null,i)];}return [w,writerComment(w,subjects[i]||null,i)];});
+ const writers=writerNames.map((w,i)=>{if(harshEdition&&['Bünyamin Tozar','Mustafa Çullu'].includes(w)){const target=roster.find(p=>String(p.name||'').toLocaleLowerCase('tr-TR').startsWith('ismail'));if(target){subjects[i]=target;return [w,`Bu hafta hakem İsmail'e özellikle dikkat etsin! Şimdiden uyarıyorum, en ufak temasta kendini yere bırakıp penaltı beklemesin. Halı sahada Oscar dağıtmıyoruz kardeşim, düdüğü hakem çalar, oyuncu değil!`];}}if(harshEdition&&w==='Serhat Sakın'){const target=roster.find(p=>/^Necati\b/i.test(name(p)))||subjects[i]||roster[0];if(target){subjects[i]=target;return [w,`Necati'yi bu hafta kadroya yazmışlar ama ben daha kalemle yazmam, kurşun kalemle yazarım! Geçen haftayı gördük. Pazartesi sahada görelim de ondan sonra konuşalım. Bu sefer son dakika haberi değil, son dakika golü bekliyoruz kardeşim!`];}}if(w==='Ahmet Çakmaz'&&new Date(match.match_date).getTime()>=Date.parse('2026-11-29T00:00:00+03:00')&&new Date(match.match_date).getTime()<Date.parse('2026-12-02T00:00:00+03:00')){const bedirhan=roster.find(p=>/^Bedirhan/i.test(name(p)));if(bedirhan){subjects[i]=bedirhan;return [w,writerComment(w,bedirhan,i)];}}return [w,writerComment(w,subjects[i]||null,i)];});
  // Kuliste, rekor/kilit/yazar bölümlerinde adı geçmeyen futbolcuları konuştur.
  const excluded=new Set([...mentioned,...subjects.map(p=>name(p).toLocaleLowerCase('tr-TR'))]);
  const fresh=roster.filter(p=>!excluded.has(name(p).toLocaleLowerCase('tr-TR')));
@@ -2053,7 +2036,7 @@ const szfNewsOwner='ede12ef4-f7e6-4f10-a9f5-4a2b88e37350';
 let szfNewsSelectedMatch='',szfNewsSelectedEdition='';
 function szfNewsPanel(){
  if(String(user?.id)!==szfNewsOwner)return '';
- return '<section class="profile-panel" id="szf-news-manager"><h3>📰 Gazete Yönetimi</h3><p class="soft">Taslağı düzenle, kaydet, onayla ve yayınla. Onaylanan içerik kilitlenir.</p><label>Maç<select class="text-input" id="szf-nm-match">'+leagueMatches.map(m=>'<option value="'+attrs(m.id)+'">'+esc(matchDateText(m.match_date)+' · '+m.title)+'</option>').join('')+'</select></label><label>Gazete türü<select class="text-input" id="szf-nm-type"><option value="pre">Maç Önü</option><option value="post">Maç Sonu</option></select></label><p id="szf-nm-status" role="status" class="soft"></p><label>Manşet<input class="text-input" id="szf-nm-head"></label><label>Alt başlık<input class="text-input" id="szf-nm-summary"></label><label>Gazete içeriği<textarea class="text-input" id="szf-nm-body" rows="14" style="width:100%;resize:vertical"></textarea></label><div class="profile-actions" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn ghost" id="szf-nm-generate">Mevcut gazeteden yeni taslak al</button><button type="button" class="btn ghost" id="szf-nm-preview">Önizle</button><button type="button" class="btn lime" id="szf-nm-save">Kaydet</button><button type="button" class="btn lime" id="szf-nm-approve">Onayla ve kilitle</button><button type="button" class="btn ghost" id="szf-nm-publish">Şimdi yayınla</button></div><div id="szf-nm-preview-area"></div><details style="margin-top:16px"><summary>📊 Yorumcu ve hakem kullanım istatistikleri</summary><p class="soft">Kaydedilen gazeteler ve bilinen eski sayılar · Her isim bir sayıda en fazla bir kez sayılır.</p><div id="szf-nm-writer-stats"></div></details></section>';
+ return '<section class="profile-panel" id="szf-news-manager"><h3>📰 Gazete Yönetimi</h3><p class="soft">Taslağı düzenle, kaydet, onayla ve yayınla. Onaylanan içerik kilitlenir.</p><label>Maç<select class="text-input" id="szf-nm-match">'+leagueMatches.map(m=>'<option value="'+attrs(m.id)+'">'+esc(matchDateText(m.match_date)+' · '+m.title)+'</option>').join('')+'</select></label><label>Gazete türü<select class="text-input" id="szf-nm-type"><option value="pre">Maç Önü</option><option value="post">Maç Sonu</option></select></label><p id="szf-nm-status" role="status" class="soft"></p><label>Manşet<input class="text-input" id="szf-nm-head"></label><label>Alt başlık<input class="text-input" id="szf-nm-summary"></label><label>Gazete içeriği<textarea class="text-input" id="szf-nm-body" rows="14" style="width:100%;resize:vertical"></textarea></label><div class="profile-actions" style="flex-wrap:wrap;gap:8px"><button type="button" class="btn ghost" id="szf-nm-generate">Mevcut gazeteden yeni taslak al</button><button type="button" class="btn ghost" id="szf-nm-preview">Önizle</button><button type="button" class="btn lime" id="szf-nm-save">Kaydet</button><button type="button" class="btn lime" id="szf-nm-approve">Onayla ve kilitle</button><button type="button" class="btn ghost" id="szf-nm-publish">Şimdi yayınla</button></div><div id="szf-nm-preview-area"></div><details style="margin-top:16px"><summary>📊 Yorumcu ve hakem kullanım istatistikleri</summary><p class="soft">Maç başlamadan önceki son maç önü sayısı + en son kaydedilen maç sonu sayısı. Her maçta en fazla iki sayım; eski eksik kayıtlar hariç.</p><div id="szf-nm-writer-stats"></div></details></section>';
 }
 function szfBindNewsPanel(){
  const root=$('szf-news-manager');if(!root||String(user?.id)!==szfNewsOwner||!db)return;
@@ -2067,15 +2050,12 @@ function szfBindNewsPanel(){
  const showPreview=()=>{preview.innerHTML=head.value.trim()&&body.value.trim()?szfSavedPaper(payload()):'';};
  const loadWriterStats=async()=>{
   const el=$('szf-nm-writer-stats');if(!el)return;
-  const {data,error}=await db.from('szf_news_editions').select('match_id,edition,body,published_at');
+  await szfLoadWriterRotation();
   if(!el.isConnected)return;
-  if(error){el.textContent='İstatistikler yüklenemedi.';return;}
-  const history=szfWriterHistory(data||[]);
-  const counts=[...szfSportsWriters,...szfRefereeWriters].map(name=>{
-   const editions=[...history.values()].filter(n=>n.names.includes(name));
-   return {name,total:editions.length,drafts:editions.filter(n=>n.body&&!n.published_at).length};
-  }).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'tr'));
-  el.innerHTML=counts.map(x=>'<div class="league-rank"><strong>'+esc(x.name)+'</strong><span>'+x.total+' sayı'+(x.drafts?' · '+x.drafts+' taslak':'')+'</span></div>').join('');
+  if(!szfWriterCounts.length){el.textContent='İstatistikler yüklenemedi.';return;}
+  const counts=szfWriterCounts.map(x=>({...x,total:Number(x.pre_count)+Number(x.post_count)})).sort((a,b)=>a.total-b.total||a.name.localeCompare(b.name,'tr'));
+  const table=role=>'<div style="overflow:auto"><table style="width:100%;text-align:left;font-size:13px"><thead><tr><th>İsim</th><th>Maç önü</th><th>Maç sonu</th><th>Toplam</th></tr></thead><tbody>'+counts.filter(x=>x.role===role).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+Number(x.pre_count)+'</td><td>'+Number(x.post_count)+'</td><td><b>'+x.total+'</b></td></tr>').join('')+'</tbody></table></div>';
+  el.innerHTML='<h4>Yorumcular</h4>'+table('writer')+'<h4>Hakemler</h4>'+table('referee');
  };
  const updateControls=()=>{const locked=!!row?.approved_at;[head,summary,body,save,approve,generate].forEach(e=>e.disabled=busy||locked);publish.disabled=busy||!locked||!!row?.published_at;};
  const load=async()=>{const key=match.value,edition=type.value,version=++loadVersion;szfNewsSelectedMatch=key;szfNewsSelectedEdition=edition;busy=true;row=null;head.value=summary.value=body.value='';updateControls();status.textContent='Yükleniyor…';preview.replaceChildren();try{const {data,error}=await db.from('szf_news_editions').select('*').eq('match_id',key).eq('edition',edition).maybeSingle();if(version!==loadVersion||!root.isConnected)return;if(error)throw error;row=data;head.value=data?.headline||'';summary.value=data?.summary||'';body.value=data?.body||'';status.textContent=data?.published_at?'Yayınlandı: '+new Date(data.published_at).toLocaleString('tr-TR'):data?.approved_at?'Onaylandı · kilitli · yayın zamanı bekleniyor':data?'Taslak hazır · rütuş yapabilir, kaydedebilir veya onaylayabilirsin':'Henüz kayıtlı taslak yok';if(data)showPreview();else if(!data){busy=false;updateControls();generate.onclick();}}catch(e){if(version===loadVersion)status.textContent='Yüklenemedi: '+e.message;}finally{if(version===loadVersion){busy=false;updateControls();}}};
@@ -3772,7 +3752,7 @@ async function saveVest(match,team){
 }
 async function loadLeagueData(){
  if(!db||!user)return;
- await szfLoadSavedNews();
+ await Promise.all([szfLoadSavedNews(),szfLoadWriterRotation()]);
  const calls=await Promise.all([db.from('szf_admins').select('user_id').eq('user_id',user.id).maybeSingle(),db.from('szf_matches').select('*').order('match_date',{ascending:false}),db.from('szf_participants').select('*'),db.from('szf_match_declines').select('*'),db.from('szf_assessments').select('*'),db.rpc('szf_claim_weekly_credits'),db.from('szf_wallets').select('balance').eq('user_id',user.id).maybeSingle(),db.from('szf_leaderboard').select('*').order('balance',{ascending:false}),db.from('szf_match_deleters').select('user_id').eq('user_id',user.id).maybeSingle()]);
  adminInfo=!!calls[0].data;canDeleteMatch=!!calls[8]?.data;leagueMatches=calls[1].data||[];weeklyPlayers=calls[2].data||[];matchDeclines=calls[3].data||[];assessments=calls[4].data||[];leagueWallet=calls[6].data||null;leagueStandings=calls[7].data||[];
  // Start market pricing while the remaining league data is loading.

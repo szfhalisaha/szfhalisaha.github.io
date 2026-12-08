@@ -999,7 +999,8 @@ function szfNewsHeadlineIcon(h){
  if(/MAÇIN HİK/.test(t))return '📰';
  if(/ŞEREF TRİBÜN|MAÇIN ADAMI|ORTAK MVP/.test(t))return '🏆';
  if(/KÖŞE YAZAR/.test(t))return '✍️';
- if(/HAKEM|TARTIŞMALI/.test(t))return '🟨';
+ if(/TARTIŞMALI/.test(t))return '🔍';
+ if(/HAKEM/.test(t))return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" style="display:inline-block;vertical-align:middle"><rect x="1" y="1" width="30" height="30" rx="5" fill="#fffaf1"/><path d="M5 11h12c1.8-2 4.3-2.8 6.6-2.1a7.4 7.4 0 0 1 4.2 10.9c-2 3.4-6.6 4.5-10 2.2L10 17H5z" fill="#171717"/><circle cx="21.5" cy="15.9" r="3.1" fill="#fffaf1"/><path d="M8 12.8h5.5v1.6H8z" fill="#fffaf1"/><path d="M27 10l2-2M28 13l2-.5" stroke="#171717" stroke-width="1.4" stroke-linecap="round"/></svg>';
  if(/KALE|ELDİVEN/.test(t))return '🧤';
  if(/GALİBİYET|KAZAN|RAKAMLAR|REKOR/.test(t))return '📊';
  if(/DÖNÜŞ|HASRET|ZİNCİR/.test(t))return '🔄';
@@ -1389,10 +1390,9 @@ function szfDecorateNewsWriters(paper){
   const visual=document.createElement('div');visual.className='szf-news-writer-visual';
   const fallback=document.createElement('span');fallback.className='szf-news-writer-initials';fallback.textContent=canonical.split(/\s+/).slice(0,2).map(w=>w[0]).join('');visual.appendChild(fallback);
   const content=document.createElement('div');content.className='szf-news-writer-text';
-  const role=document.createElement('div');role.className='szf-news-writer-role';role.textContent=referee?'HAKEM GÖZÜYLE':'KÖŞE YAZISI';
+  const role=document.createElement('div');role.className='szf-news-writer-role';role.textContent=referee?'HAKEM GÖZÜYLE · PARODİ':'KÖŞE YAZISI · PARODİ';
   const title=document.createElement('div');title.className='szf-news-writer-name';title.textContent=name;
-  const label=document.createElement('div');label.className='szf-news-writer-parody';label.textContent='Parodi · Gerçek alıntı değildir';
-  content.append(role,title,label);
+  content.append(role,title);
   const isHeading=el.matches('h2,h3');
   const next=isHeading?el.nextElementSibling:null;
   const original=el.textContent.trim();
@@ -1440,7 +1440,7 @@ function szfDecorateMvpAward(paper,match){
  const heading=[...paper.querySelectorAll('h2,h3,.szf-news-kicker,.szf-news-section-band')].find(el=>/^(?:🏆\s*)?(?:MAÇIN ADAMI|ORTAK MVP)(?:\s*[:·–-]|\s*$)/u.test(el.textContent.trim().toLocaleUpperCase('tr-TR')));
  if(!heading||heading.parentElement.querySelector('.szf-news-mvp-award'))return;
  const award=document.createElement('figure');award.className='szf-news-mvp-award';
- award.innerHTML='<div class="szf-mvp-award-art" aria-hidden="true"><svg viewBox="0 0 260 158" xmlns="http://www.w3.org/2000/svg" width="260" height="158"><defs><linearGradient id="szfAwardGold" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#94621d"/><stop offset=".22" stop-color="#f3d27a"/><stop offset=".5" stop-color="#fff0a9"/><stop offset=".72" stop-color="#cf9d39"/><stop offset="1" stop-color="#916021"/></linearGradient></defs><ellipse cx="130" cy="145" rx="71" ry="7" fill="#9b8151" opacity=".17"/><path d="M91 28H63V40Q63 75 101 78M169 28H197V40Q197 75 159 78" fill="none" stroke="#b58430" stroke-width="8" stroke-linecap="round"/><path d="M91 28H63V40Q63 75 101 78M169 28H197V40Q197 75 159 78" fill="none" stroke="#e6bd61" stroke-width="3" stroke-linecap="round"/><path d="M83 17H177L172 47Q168 78 141 89V112H119V89Q92 78 88 47Z" fill="url(#szfAwardGold)" stroke="#94621d" stroke-width="1.5"/><path d="M100 23Q103 61 121 75" fill="none" stroke="#fff2bd" stroke-width="3" opacity=".8"/><path d="M130 29L136 42L151 44L140 54L143 69L130 62L117 69L120 54L109 44L124 42Z" fill="#79521b" stroke="#fff0af" stroke-width="1.2"/><path d="M119 103H141L152 118H108Z" fill="url(#szfAwardGold)" stroke="#94621d"/><rect x="100" y="117" width="60" height="7" rx="2" fill="#c59a46"/><path d="M93 124H167L173 141H87Z" fill="#252725" stroke="#161817"/><rect x="112" y="128" width="36" height="8" rx="1" fill="#d0a84e"/><path d="M45 13l3 6 6 3-6 3-3 6-3-6-6-3 6-3ZM212 60l3 5 5 3-5 3-3 5-3-5-5-3 5-3Z" fill="#c49a45"/></svg></div><figcaption><div class="szf-mvp-award-label">MAN OF THE MATCH</div><div class="szf-mvp-award-winner"></div></figcaption>';
+ award.innerHTML='<div class="szf-mvp-award-art" aria-hidden="true"><svg viewBox="0 0 260 158" xmlns="http://www.w3.org/2000/svg" width="260" height="158"><defs><linearGradient id="szfAwardGold" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#94621d"/><stop offset=".22" stop-color="#f3d27a"/><stop offset=".5" stop-color="#fff0a9"/><stop offset=".72" stop-color="#cf9d39"/><stop offset="1" stop-color="#916021"/></linearGradient></defs><ellipse cx="130" cy="145" rx="71" ry="7" fill="#9b8151" opacity=".17"/><path d="M91 28H63V40Q63 75 101 78M169 28H197V40Q197 75 159 78" fill="none" stroke="#b58430" stroke-width="8" stroke-linecap="round"/><path d="M91 28H63V40Q63 75 101 78M169 28H197V40Q197 75 159 78" fill="none" stroke="#e6bd61" stroke-width="3" stroke-linecap="round"/><path d="M83 17H177L172 47Q168 78 141 89V112H119V89Q92 78 88 47Z" fill="url(#szfAwardGold)" stroke="#94621d" stroke-width="1.5"/><path d="M100 23Q103 61 121 75" fill="none" stroke="#fff2bd" stroke-width="3" opacity=".8"/><path d="M130 29L136 42L151 44L140 54L143 69L130 62L117 69L120 54L109 44L124 42Z" fill="#79521b" stroke="#fff0af" stroke-width="1.2"/><path d="M119 103H141L152 118H108Z" fill="url(#szfAwardGold)" stroke="#94621d"/><rect x="100" y="117" width="60" height="7" rx="2" fill="#c59a46"/><path d="M93 124H167L173 141H87Z" fill="#252725" stroke="#161817"/><rect x="112" y="128" width="36" height="8" rx="1" fill="#d0a84e"/><path d="M45 13l3 6 6 3-6 3-3 6-3-6-6-3 6-3ZM212 60l3 5 5 3-5 3-3 5-3-5-5-3 5-3Z" fill="#c49a45"/></svg></div><figcaption><div class="szf-mvp-award-label">Man of the match</div><div class="szf-mvp-award-winner"></div></figcaption>';
  award.querySelector('.szf-mvp-award-winner').textContent=names.join(' & ');
  const next=heading.nextElementSibling;
  if(next?.matches('h2,h3')&&[names.join(' & '),names.join(' ve '),names.join(', ')].some(s=>s.toLocaleUpperCase('tr-TR')===next.textContent.trim().toLocaleUpperCase('tr-TR')))next.remove();
@@ -1458,6 +1458,7 @@ async function szfOpenNewspaper(id,edition='post'){
  layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(edition==='pre'?szfPreviewPaper(match):special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
  document.body.appendChild(layer);
  szfDecorateNewsWriters(layer.querySelector('.szf-news-paper'));
+ layer.querySelectorAll('.szf-news-section-band,.szf-news-kicker').forEach(el=>{if(/^🟨\s*HAKEM GÖZÜYLE/.test(el.textContent)){el.innerHTML=szfNewsHeadlineIcon('HAKEM GÖZÜYLE')+' '+esc(el.textContent.replace(/^🟨\s*/,''));}});
  if(edition==='post')szfDecorateMvpAward(layer.querySelector('.szf-news-paper'),special?activeSpecial:match);
  let generated=null,closed=false;
  const button=layer.querySelector('[data-news-export]');

@@ -1356,6 +1356,59 @@ document.addEventListener('click',async event=>{
  finally{state.busy=false;buttons.forEach(b=>b.disabled=false);}
 });
 
+/* Licensed portraits for the fictional sports-column characters. */
+const szfNewsPortraits={
+ 'Sinan Yengin':['https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Sinan_Engin.jpg/250px-Sinan_Engin.jpg','Sinan_Engin.jpg','LAU TV','CC BY 3.0','https://creativecommons.org/licenses/by/3.0/'],
+ 'Rıdvan Dilim':['https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/R%C4%B1dvan_Dilmen.jpg/250px-R%C4%B1dvan_Dilmen.jpg','Rıdvan_Dilmen.jpg','LuCKY','CC0','https://creativecommons.org/publicdomain/zero/1.0/'],
+ 'Sergen Alçın':['https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Sergen_Yalcin.jpg/330px-Sergen_Yalcin.jpg','Sergen_Yalcin.jpg','Klasspor TV','CC BY 3.0','https://creativecommons.org/licenses/by/3.0/'],
+ 'Nihat Çaycı':['https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/AUT_vs._TUR_2016-03-29_%28186%29.jpg/330px-AUT_vs._TUR_2016-03-29_%28186%29.jpg','AUT_vs._TUR_2016-03-29_(186).jpg','Steindy / Wikimedia Austria desteği','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/']
+};
+function szfDecorateNewsWriters(paper){
+ if(!paper)return;
+ const normalize=s=>String(s).trim().toLocaleUpperCase('tr-TR');
+ const aliases={'Uğur Karakollukçu':'Uğur Karayollukçu','Batuhan Karabeniz':'Batuhan Akdeniz','Batuhan Karadeniz':'Batuhan Akdeniz','Rıdvan Dilmen':'Rıdvan Dilim','Nihat Kahveci':'Nihat Çaycı','Sinan Engin':'Sinan Yengin','Sergen Yalçın':'Sergen Alçın','Ahmet Çakar':'Ahmet Çakmaz','Bünyamin Gezer':'Bünyamin Tozar','Serhat Akın':'Serhat Sakın','Ümit Özat':'Ümit Uzat'};
+ const known=[...szfSportsWriters,...szfRefereeWriters,...Object.keys(aliases)].sort((a,b)=>b.length-a.length);
+ const findName=t=>known.find(n=>{const s=normalize(t),k=normalize(n);return s===k||s.startsWith(k+':')||s.startsWith(k+' –')||s.startsWith(k+' -')||s.startsWith(k+' “')});
+ function addPortrait(el,name){
+  if(el.closest('.szf-news-writer-card'))return;
+  const canonical=aliases[name]||name,photo=szfNewsPortraits[canonical];
+  const card=document.createElement('div');card.className='szf-news-writer-card';
+  const visual=document.createElement('div');visual.className='szf-news-writer-visual';
+  const fallback=document.createElement('span');fallback.className='szf-news-writer-initials';fallback.textContent=name.split(/\s+/).slice(0,2).map(w=>w[0]).join('');visual.appendChild(fallback);
+  const content=document.createElement('div');content.className='szf-news-writer-text';
+  const label=document.createElement('div');label.className='szf-news-writer-parody';label.textContent=(szfRefereeWriters.includes(canonical)?'HAKEM PARODİSİ':'YORUMCU PARODİSİ')+' · Gerçek alıntı değildir';
+  content.appendChild(label);
+  if(photo){
+   const img=document.createElement('img');img.crossOrigin='anonymous';img.alt='Parodiye ilham veren kişinin arşiv fotoğrafı';img.width=60;img.height=75;
+   const credit=document.createElement('small');credit.className='szf-news-photo-credit';
+   const source=document.createElement('a');source.href='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(photo[1]);source.target='_blank';source.rel='noopener noreferrer';source.textContent='Fotoğraf: '+photo[2];
+   const license=document.createElement('a');license.href=photo[4];license.target='_blank';license.rel='noopener noreferrer';license.textContent=photo[3];
+   credit.append(source,' · ',license,' · Boyutlandırılmış');credit.hidden=true;
+   img.addEventListener('load',()=>{visual.classList.add('has-photo');credit.hidden=false;},{once:true});
+   img.addEventListener('error',()=>{img.remove();credit.remove();},{once:true});
+   visual.appendChild(img);img.src=photo[0];content.appendChild(credit);
+  }
+  const next=el.matches('h2,h3')?el.nextElementSibling:null;
+  el.before(card);card.append(visual,content);content.prepend(el);if(next?.matches('p'))el.after(next);
+ }
+ // Saved editions can contain several writer names in a single multiline paragraph.
+ for(const p of [...paper.querySelectorAll('p')]){
+  if(p.closest('.szf-news-writer-card')||p.querySelector('strong'))continue;
+  const lines=p.textContent.split('\n');if(lines.length<2)continue;
+  if(!lines.some(line=>findName(line)))continue;
+  let group=[];
+  const groups=[];
+  for(const line of lines){if(findName(line)&&group.length){groups.push(group);group=[];}group.push(line);}
+  if(group.length)groups.push(group);
+  if(groups.length>1){for(const g of groups){const node=document.createElement('p');node.style.whiteSpace='pre-wrap';node.textContent=g.join('\n');p.before(node);}p.remove();}
+ }
+ for(const el of [...paper.querySelectorAll('h2,h3,p')]){
+  const raw=el.querySelector('strong')?.textContent||el.textContent.split('\n')[0];
+  const name=findName(raw);
+  if(name)addPortrait(el,name);
+ }
+}
+
 async function szfOpenNewspaper(id,edition='post'){
  const activeSpecial=szfEmreSpecialActive()?szfEmreSpecialMatch():null;
  const special=!!activeSpecial&&(id==='emre-17-kasim-2026'||String(id)===String(activeSpecial.id));
@@ -1366,6 +1419,7 @@ async function szfOpenNewspaper(id,edition='post'){
  const layer=document.createElement('div');layer.id='szf-news-overlay';layer.className='szf-share-overlay szf-news-overlay';
  layer.innerHTML='<section class="szf-news-dialog" role="dialog" aria-modal="true" aria-label="SZF Spor gazetesi"><div class="szf-news-toolbar"><strong>📰 SZF SPOR · Gazete Arşivi</strong><button type="button" class="btn ghost" data-news-close>✕ Kapat</button></div><div class="szf-news-scroll"><div class="szf-news-capture">'+(edition==='pre'?szfPreviewPaper(match):special?szfEmreSpecialMarkup():szfNewspaperMarkup(id))+'</div></div><div class="szf-news-actions" style="flex-wrap:wrap"><button type="button" class="btn lime" data-news-export>📸 Kaydet / Paylaş</button><span data-news-message style="width:100%;font-size:12px;text-align:center;color:#d0dec9">Görsel hazırlanıyor…</span></div></section>';
  document.body.appendChild(layer);
+ szfDecorateNewsWriters(layer.querySelector('.szf-news-paper'));
  let generated=null,closed=false;
  const button=layer.querySelector('[data-news-export]');
  const note=layer.querySelector('[data-news-message]');
@@ -1382,6 +1436,7 @@ async function szfOpenNewspaper(id,edition='post'){
   try{
    const target=layer.querySelector('.szf-news-paper');
    if(!target)throw new Error('Gazete bulunamadı');
+   await Promise.race([Promise.all([...target.querySelectorAll('.szf-news-writer-visual img')].map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});}))),new Promise(resolve=>setTimeout(resolve,2500))]);
    const result=await szfCaptureNewspaperPNG(target,'SZF-SPOR-'+String(special?activeSpecial.id:id).slice(0,8)+'.png');
    if(closed){szfNewsRelease(result);return;}
    if(generated)szfNewsRelease(generated);

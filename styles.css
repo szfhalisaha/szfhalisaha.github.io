@@ -1788,3 +1788,6 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .szf-mvp-award-label{font:800 11px/1.5 Arial,sans-serif;letter-spacing:.18em;color:#795b25;margin:2px 0 8px}
 .szf-mvp-award-winner{font:900 25px/1.18 Georgia,'Times New Roman',serif;color:#29221a;overflow-wrap:anywhere;text-transform:uppercase}
 @media(max-width:420px){.szf-mvp-award-winner{font-size:22px}.szf-mvp-award-art{max-width:195px}}
+
+.szf-news-paper .szf-news-writer-name{margin-bottom:9px}
+.szf-news-head-icon svg{display:block;flex:none}

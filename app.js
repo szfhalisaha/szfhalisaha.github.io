@@ -78,6 +78,9 @@ function szfCardsWithMvpBonus(){
   const count=Math.min(3,szfMvpBonusCounts.get(String(card.id))||0);
   if(!count)return card;
   const adjusted={...card,mvp_bonus_count:count};
+  // Preserve unpublished ratings; apply the active award to the real interim team average too.
+  const interim=Number(card.team_builder_rating);
+  if(Number(card.v70_count||0)>0&&Number(card.v70_count||0)<10&&Number.isFinite(interim)&&interim>=1&&interim<=99)adjusted.team_builder_rating=Math.min(99,interim+count);
   // The six displayed position-specific attributes receive +1 for each MVP win, capped at +3.
   // The underlying average, individual votes and raw database rows remain unchanged.
   for(const [key] of getFeatures(card))adjusted[key]=Math.min(99,Math.max(1,ability(card,key)+count));
@@ -2010,7 +2013,7 @@ function renderTeams(){
  const m=nextTeamMatch(),arr=teamBuilderCandidates();
  const ready=arr.length===14;
  const guestRemoveButton=p=>adminInfo?`<button type="button" class="szf-team-guest-remove" ${String(p.id).startsWith('guest:')?`data-team-remove-guest="${attrs(String(p.id).slice(6))}"`:`data-team-remove-player="${attrs(p.id)}"`} aria-label="${attrs(formatPersonName(p.display_name))} oyuncusunu maçtan çıkar" title="Bu maçın kadrosundan çıkar">✕ Çıkar</button>`:'';
- const personMarkup=(p,manual)=>`<div class="szf-team-person-wrap"><${manual?'button':'div'} ${manual?'type="button"':''} class="szf-simple-person ${manual?(manualRed.has(p.id)?'red':'white'):''}" ${manual?`data-toggle-red="${attrs(p.id)}" aria-pressed="${manualRed.has(p.id)}"`:''}><span>${manual?(manualRed.has(p.id)?'🔴':'⚪'):'⚽'}</span><span class="szf-simple-name">${esc(formatPersonName(p.display_name))}</span><small>${esc(p.position||'—')}${p.is_guest?' · Misafir · '+Number(p.overall_rating)+' GEN':''}</small></${manual?'button':'div'}>${adminInfo&&!p.is_guest&&Number(p.v70_count||0)<10?`<label class="szf-team-rating-label">Denge puanı <input type="number" class="szf-team-rating-input" data-team-rating="${attrs(p.id)}" min="1" max="99" step="1" value="${attrs(teamRatingOverrides[String(p.id)]??'')}" placeholder="${Number(p.overall_rating)||70}" title="Sadece takım dengesi için geçici puan"></label>`:''}${guestRemoveButton(p)}</div>`;
+ const personMarkup=(p,manual)=>`<div class="szf-team-person-wrap"><${manual?'button':'div'} ${manual?'type="button"':''} class="szf-simple-person ${manual?(manualRed.has(p.id)?'red':'white'):''}" ${manual?`data-toggle-red="${attrs(p.id)}" aria-pressed="${manualRed.has(p.id)}"`:''}><span>${manual?(manualRed.has(p.id)?'🔴':'⚪'):'⚽'}</span><span class="szf-simple-name">${esc(formatPersonName(p.display_name))}</span><small>${esc(p.position||'—')}${p.is_guest?' · Misafir · '+Number(p.overall_rating)+' GEN':''}</small></${manual?'button':'div'}>${adminInfo&&!p.is_guest&&Number(p.v70_count||0)<10?`<label class="szf-team-rating-label">Denge puanı <input type="number" class="szf-team-rating-input" data-team-rating="${attrs(p.id)}" min="1" max="99" step="1" value="${attrs(teamRatingOverrides[String(p.id)]??'')}" placeholder="${szfTeamPlayerRating(p)}" title="Sadece takım dengesi için geçici puan"></label>`:''}${guestRemoveButton(p)}</div>`;
  const selection=teamMode==='manual'?`<div class="szf-team-hint">🔴 <b>${manualRed.size}/7 kırmızı</b> · Kalan oyuncular otomatik beyaz. Oyuncuya dokunarak takımını değiştir.</div><div class="szf-simple-players">${arr.map(p=>personMarkup(p,true)).join('')}</div>`:`<div class="szf-simple-players">${arr.map(p=>personMarkup(p,false)).join('')}</div>`;
  return sectionHead('7’ye 7 takım kur',m?'📅 Sıradaki maç: '+matchDateText(m.match_date):'Yaklaşan maç bulunamadı.',`<div class="szf-team-header-actions"><button id="buildTeams" class="btn lime" ${!ready||(teamMode==='manual'&&manualRed.size!==7)?'disabled':''}>${teamMode==='manual'?'Takımları onayla ve maça kaydet':(teamData?'🔄 Yeniden Oluştur':'⚖ Takımları Oluştur')} (${arr.length}/14)</button><button type="button" id="resetTeamPreview" class="btn ghost">↺ Sıfırla</button></div>`)
  + `${adminInfo&&m?`<div class="szf-team-admin-tools"><button type="button" class="btn small lime" data-team-add-player="${attrs(m.id)}">＋ Oyuncu Ekle</button><span class="soft">Oyuncu değiştiğinde takım önizlemesi sıfırlanır.</span></div>`:''}<div class="mode-buttons"><button class="btn small ${teamMode==='auto'?'lime':'ghost'}" data-mode="auto">⚖ Otomatik dengeli</button><button class="btn small ${teamMode==='manual'?'lime':'ghost'}" data-mode="manual">✋ Elle dağıt</button></div>`
@@ -3541,7 +3544,7 @@ async function saveTeamsToNextMatch({automatic=false}={}){
  }catch(err){await loadLeagueData();render();toast('Bazı takım kayıtları kaydedilemedi: '+formatError(err),true);}
 }
 async function buildTeams(){
- const picked=teamBuilderCandidates().filter(p=>teamSelections.has(p.id)).map(p=>({...p,overall_rating:teamRatingOverrides[String(p.id)]!=null?Number(teamRatingOverrides[String(p.id)]):(Number(p.v70_count||0)>0&&Number(p.v70_count||0)<10&&Number.isFinite(Number(p.team_builder_rating))?Number(p.team_builder_rating):Number(p.overall_rating)||70)}));
+ const picked=teamBuilderCandidates().filter(p=>teamSelections.has(p.id)).map(p=>({...p,overall_rating:teamRatingOverrides[String(p.id)]!=null?Number(teamRatingOverrides[String(p.id)]):szfTeamPlayerRating(p)}));
  if(picked.length!==14)return toast('Otomatik takım kurmak için gelecek maçta 14 katılımcı gerekli. Şu an '+picked.length+'/14 oyuncu var.',true);
  let manualIds=null;
  if(teamMode==='manual'){

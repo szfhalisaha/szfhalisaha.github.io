@@ -1740,3 +1740,15 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .szf-news-paper .szf-news-performance-group>.szf-news-third>h3{border:0;margin:0 0 6px;padding:0}
 .szf-news-paper .szf-news-performance-group>.szf-news-third>h3+p{margin-top:0}
 .szf-news-paper .szf-news-subheadline:not(:first-child){margin-top:10px}
+
+/* Compact front page on the home screen; the archive keeps the full paper. */
+.szf-news-paper.szf-news-home-preview{width:100%;max-width:680px;box-sizing:border-box;margin:16px auto 22px;padding:clamp(14px,4vw,26px);overflow:hidden}
+.szf-news-home-preview .szf-news-masthead{font-size:clamp(40px,10vw,64px);margin:10px 0}
+.szf-news-home-preview h1{font-size:clamp(23px,6vw,38px);margin:14px 0 8px;text-align:center}
+.szf-news-home-preview .szf-news-deck{font-size:clamp(14px,3.8vw,18px);line-height:1.45;margin:0 0 16px;text-align:center}
+.szf-news-home-story{border-top:1px solid #b9b0a0;padding-top:12px;margin-top:12px}
+.szf-news-paper .szf-news-home-story .szf-news-group-title{margin:0 0 9px;font-size:15px}
+.szf-news-home-story p{font:16px/1.55 Georgia,'Times New Roman',serif;color:#252525;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+.szf-news-home-open{display:flex;justify-content:center;margin-top:16px}
+.szf-news-home-open .btn{width:100%;max-width:320px}
+.szf-news-actions [data-news-message]:empty{display:none}

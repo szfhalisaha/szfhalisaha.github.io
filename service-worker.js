@@ -1,4 +1,4 @@
-const CACHE='szf-shell-v418';const ASSETS=['./','./index.html','./styles.css?v=391','./app.js?v=418','./szf-jersey-realistic.webp?v=308','./szf-deniz-approved-card.jpg?v=308','./icon-192.png','./icon-512.png'];
+const CACHE='szf-shell-v419';const ASSETS=['./','./index.html','./styles.css?v=391','./app.js?v=419','./szf-jersey-realistic.webp?v=308','./szf-deniz-approved-card.jpg?v=308','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&k.startsWith('szf-shell-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET'||new URL(req.url).origin!==self.location.origin)return;const u=new URL(req.url);if(!/\.(?:css|js|html|png|svg)$/.test(u.pathname)&&!u.pathname.endsWith('/'))return;event.respondWith(fetch(req,{cache:'no-cache'}).catch(()=>caches.match(req)));});

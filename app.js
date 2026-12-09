@@ -3205,37 +3205,98 @@ function tipsterPicks(m,markets){
  const valid=(markets||[]).filter(x=>Number.isFinite(Number(x.odds))&&Number(x.odds)>=1.05);
  const keepers=new Set(valid.filter(x=>x.category==='Kaleci').map(x=>x.key.slice(x.key.indexOf(':')+1)));
  const groups={
- total:x=>/^(over|under):/.test(x.key),
- team:x=>/^(ro|ru|wo|wu):/.test(x.key),
- result:x=>/^(red|white)$/.test(x.key),
+ total:x=>/^(over|under):/.test(x.key),team:x=>/^(ro|ru|wo|wu):/.test(x.key),result:x=>/^(red|white)$/.test(x.key),
  player:x=>/^(g1|g2|a1|a2|ga):/.test(x.key)&&!keepers.has(x.key.slice(x.key.indexOf(':')+1)),
- half:x=>/^half:/.test(x.key),
- period:x=>/^period:/.test(x.key),
- margin:x=>/^(rm|wm):/.test(x.key),
- first:x=>/^(first|last):/.test(x.key)
+ half:x=>/^half:/.test(x.key),period:x=>/^period:/.test(x.key),margin:x=>/^(rm|wm):/.test(x.key),first:x=>/^(first|last):/.test(x.key)
  };
  const teams=Object.create(null);
  for(const p of weeklyPlayers)if(String(p.match_id)===String(m.id))teams['p:'+p.player_id]=p.team_color;
- for(const g of extras.guests)if(String(g.match_id)===String(m.id))teams['g:'+g.id]=g.team_color;
+ for(const g of extras.guests)if(String(g.match_id)===String(m.id)){teams['g:'+g.id]=g.team_color;const linked=linkedPlayerId(g);if(linked&&!teams['p:'+linked])teams['p:'+linked]=g.team_color;}
  const used=new Set();
  const ranked=(kind,target)=>valid.filter(groups[kind]).sort((a,b)=>Math.abs(Math.log(Number(a.odds)/target))-Math.abs(Math.log(Number(b.odds)/target))||a.key.localeCompare(b.key));
- return tipsterWeekWriters(m).map(([name,style,k1,k2,o1,o2])=>{
-  const first=ranked(k1,o1),second=ranked(k2,o2);
+ const week=Math.floor((Date.parse(m.match_date)-Date.parse('2026-12-13T21:00:00Z'))/604800000);
+ const layout=[[1,2,3],[2,4,1],[3,1,2],[1,3,4]][((week%4)+4)%4];
+ return tipsterWeekWriters(m).map(([name,style,k1,k2,o1,o2],index)=>{
+  const count=layout[index];
+  const extrasKinds=['total','team','result','player','half','first','period'].filter(k=>k!==k1&&k!==k2);
+  const slots=[[k1,o1],...(count>1?[[k2,o2]]:[]),...extrasKinds.slice(0,Math.max(0,count-2)).map((k,i)=>[k,1.8+i*.22])];
+  const candidates=slots.map(([k,o])=>ranked(k,o));
   let legs=[];
-  for(const unique of [true,false]){
-   outer:for(const a of first){
-    if(unique&&used.has(a.key))continue;
-    for(const b of second){
-     if(unique&&used.has(b.key))continue;
-     if(a.key!==b.key&&couponPicksCompatible([a.key,b.key],teams)){legs=[a,b];break outer;}
-    }
+  function search(i,chosen,unique){
+   if(i===candidates.length)return chosen;
+   for(const x of candidates[i].slice(0,36)){
+    if((unique&&used.has(x.key))||chosen.some(a=>a.key===x.key))continue;
+    const all=[...chosen,x];
+    if(!couponPicksCompatible(all.map(a=>a.key),teams))continue;
+    const result=search(i+1,all,unique);if(result)return result;
    }
-   if(legs.length)break;
+   return null;
   }
-  if(!legs.length&&first.length)legs=[first.find(x=>!used.has(x.key))||first[0]];
+  for(let n=count;n>=1&&!legs.length;n--){
+   const saved=candidates.splice(n);
+   legs=search(0,[],true)||search(0,[],false)||[];
+   candidates.push(...saved);
+  }
   legs.forEach(x=>used.add(x.key));
   return {name,style,k1,legs};
  });
+}
+function tipsterExplain(x,m,past,markets){
+ const [k,v,v2]=x.key.split(':');
+ const fmt=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:1});
+ const team=t=>t==='red'?'Kırmızı':'Beyaz';
+ const scores=past.map(p=>[Number(p.red_score),Number(p.white_score)]);
+ const rate=(values,test)=>values.length?' Geçmiş '+values.length+' maçın '+values.filter(test).length+' tanesinde bu sınır gerçekleşti.':'';
+ if(k==='over'||k==='under'){
+  const n=Number(v)+.5,totals=scores.map(s=>s[0]+s[1]),avg=totals.length?totals.reduce((a,b)=>a+b,0)/totals.length:null;
+  return (avg===null?'Henüz yeterli skor geçmişi yok.':'Ligde maç başına '+fmt(avg)+' gol atılıyor.')+rate(totals,z=>k==='over'?z>n:z<n)+(k==='over'?' Hücum üretiminin bu sınırı aşabileceği bir maç senaryosu.':' Gol sayısının bu sınırın altında kalacağı daha kontrollü bir maç senaryosu.');
+ }
+ if(['ro','ru','wo','wu'].includes(k)){
+  const side=k[0]==='r'?'red':'white',over=k[1]==='o',n=Number(v)+.5,values=scores.flat();
+  const avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+  return (avg===null?'Takım golü için sınırlı geçmiş veri var.':'Geçmiş maçlarda takım başına ortalama '+fmt(avg)+' gol atıldı; kadrolar her hafta değişiyor.')+' '+team(side)+' takımının '+(over?'en az '+Math.ceil(n)+' gole ulaşacağı':'en fazla '+Math.floor(n)+' golde kalacağı')+' senaryosu güncel '+oddsFmt(x.odds)+' oranıyla seçildi.';
+ }
+ if(k==='red'||k==='white'){
+  const other=markets.find(a=>a.key===(k==='red'?'white':'red'));
+  return 'Güncel galibiyet oranı '+oddsFmt(x.odds)+(other?'; rakibin oranı '+oddsFmt(other.odds):'')+'. '+(other&&Math.abs(Number(other.odds)-Number(x.odds))<.20?'İki kadro birbirine çok yakın; küçük bir oyun üstünlüğü sonucu belirleyebilir.':'Kadro gücüne göre hesaplanan oranlar bu takımın galibiyet senaryosunu değerlendirmeye değer kılıyor.');
+ }
+ if(/^(g1|g2|a1|a2|ga)$/.test(k)){
+  const actor=x.key.slice(x.key.indexOf(':')+1),id=actor.slice(2),name=x.label.split(' · ')[0];
+  const guest=actor.startsWith('g:')?extras.guests.find(g=>String(g.id)===id):null;
+  const registered=actor.startsWith('p:')?id:linkedPlayerId(guest);
+  const guestIds=new Set(extras.guests.filter(g=>registered?String(linkedPlayerId(g)||'')===String(registered):guest&&String(g.display_name||'').trim().toLocaleLowerCase('tr-TR')===String(guest.display_name||'').trim().toLocaleLowerCase('tr-TR')).map(g=>String(g.id)));
+  const pastIds=new Set(past.map(a=>String(a.id))), played=new Set();
+  if(registered)for(const p of weeklyPlayers)if(String(p.player_id)===String(registered)&&pastIds.has(String(p.match_id)))played.add(String(p.match_id));
+  for(const g of extras.guests)if(guestIds.has(String(g.id))&&pastIds.has(String(g.match_id)))played.add(String(g.match_id));
+  let goals=0,assists=0;const per=new Map();
+  for(const e of extras.events){
+   const mid=String(e.match_id);if(!played.has(mid)||!((registered&&String(e.player_id||'')===String(registered))||guestIds.has(String(e.guest_id))))continue;
+   const s=per.get(mid)||[0,0];if(e.kind==='goal'){goals++;s[0]++;}if(e.kind==='assist'){assists++;s[1]++;}per.set(mid,s);
+  }
+  const type=k==='ga'?'gol veya asist':k.startsWith('g')?'gol':'asist',threshold=k==='g2'||k==='a2'?2:1;
+  if(!played.size)return name+' için tamamlanmış maç verisi sınırlı. '+oddsFmt(x.odds)+' oranı mevcut oyuncu modelinden geliyor; bu nedenle '+type+' beklentisi kesin değil.';
+  const hits=[...played].filter(mid=>{const s=per.get(mid)||[0,0];return (k==='ga'?s[0]+s[1]:k.startsWith('g')?s[0]:s[1])>=threshold;}).length;
+  return name+' geçmiş '+played.size+' maçta '+goals+' gol ve '+assists+' asist üretti. Bu seçimin koşulu '+hits+' maçta gerçekleşti. '+(hits===0?'Geçmiş veri bu tercihi desteklemiyor; güncel modele dayanan riskli bir alternatif.':'Güncel kadro ve oyuncu oranı da değerlendirilerek '+type+' katkısı beklenen bir senaryo seçildi.');
+ }
+ if(k==='half'){
+  const halves=past.filter(p=>p.half_red_score!=null&&p.half_white_score!=null);
+  const hits=halves.filter(p=>v==='red'?p.half_red_score>p.half_white_score:v==='white'?p.half_white_score>p.half_red_score:p.half_red_score===p.half_white_score).length;
+  return (halves.length?'İlk yarı verisi bulunan '+halves.length+' maçın '+hits+' tanesinde bu sonuç görüldü.':'İlk yarı geçmişi henüz sınırlı.')+' '+(v==='draw'?'Devrenin eşitlikle kapanması':team(v)+' takımının devreye önde girmesi')+' güncel modelin alternatif maç senaryolarından biri.';
+ }
+ if(k==='period'){
+  const halves=past.filter(p=>p.half_red_score!=null&&p.half_white_score!=null);
+  const hits=halves.filter(p=>{const h=Number(p.half_red_score)+Number(p.half_white_score),t=Number(p.red_score)+Number(p.white_score);return v==='first'?2*h>t:v==='second'?2*h<t:2*h===t;}).length;
+  return (halves.length?'Devre skoru kayıtlı '+halves.length+' maçın '+hits+' tanesinde bu gol dağılımı görüldü.':'Devre gol dağılımı için yeterli geçmiş henüz yok.')+' Gol zamanlaması belirsiz olduğundan bu seçenek daha değişken bir senaryo.';
+ }
+ if(k==='first'||k==='last'){
+  const field=k==='first'?'first_goal_team':'last_goal_team',known=past.filter(p=>['red','white'].includes(p[field]));
+  return (known.length?'Gol sırası kayıtlı '+known.length+' maçın '+known.filter(p=>p[field]===v).length+' tanesinde '+team(v)+' bu golü attı.':'Gol sırası verisi henüz sınırlı.')+' Güncel takım oranına göre '+team(v)+' takımının '+(k==='first'?'ilk':'son')+' golü atacağı senaryo seçildi.';
+ }
+ if(k==='rm'||k==='wm'){
+  const lo=Number(v),hi=Number(v2),diff=scores.map(s=>Math.abs(s[0]-s[1]));
+  return (diff.length?'Son '+diff.length+' maçın '+diff.filter(d=>d>=lo&&d<=hi).length+' tanesi bu galibiyet farkıyla tamamlandı (takım renginden bağımsız).':'Galibiyet farkı geçmişi henüz sınırlı.')+' '+team(k==='rm'?'red':'white')+' takımının bu farkı yaratacağı senaryo yüksek belirsizlik taşıyor.';
+ }
+ return 'Bu seçim güncel '+oddsFmt(x.odds)+' oranı üzerinden değerlendirildi; sonuç kesin değildir.';
 }
 function renderTipsterWriters(matches){
  const m=[...matches].sort((a,b)=>Date.parse(a.match_date)-Date.parse(b.match_date))[0];
@@ -3250,7 +3311,7 @@ function renderTipsterWriters(matches){
  const cards=tipsterPicks(m,s.markets).map((writer,i)=>{
   const {name,style,k1,legs}=writer;
   const note=(k1==='total'||k1==='margin')&&average?'Geçmiş '+past.length+' maçın toplam gol ortalaması '+average+'. Bu senaryo güncel skor dağılımı oranlarından seçildi.':k1==='player'?'Oyuncuların form ve katkı verilerinden hesaplanan güncel oranları temel alan bir senaryo.':'Güncel takım ve maç senaryosu oranlarını bir araya getiren alternatif bir seçim.';
-  return '<article class="szf-tipster-card"><div class="szf-tipster-head"><span class="szf-tipster-avatar" aria-hidden="true">'+esc(name.split(' ').map(n=>n[0]).slice(0,2).join(''))+'</span><div><small>'+esc(style)+'</small><h4>'+esc(name)+'</h4></div><span class="szf-tipster-num">0'+(i+1)+'</span></div><p class="szf-tipster-note">'+esc(note)+'</p><div class="szf-tipster-picks">'+(legs.length?legs.map(x=>'<div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">'+esc(couponLegLabel(x.key,x.label,x.category))+'</span><b class="szf-history-pick-odd">'+oddsFmt(x.odds)+'</b></div>').join(''):'<p class="soft">Uygun seçim henüz yok.</p>')+'</div><div class="szf-tipster-foot"><small>'+legs.length+' seçim · Toplam oran aktarırken doğrulanır</small><button class="btn small lime" type="button" data-tipster-match="'+attrs(m.id)+'" data-tipster-index="'+i+'" '+(!legs.length||s.tipsterBusy?'disabled':'')+'>'+(s.tipsterBusy?'Kontrol ediliyor…':'Kupona aktar')+'</button></div></article>';
+  return '<article class="szf-tipster-card"><div class="szf-tipster-head"><span class="szf-tipster-avatar" aria-hidden="true">'+esc(name.split(' ').map(n=>n[0]).slice(0,2).join(''))+'</span><div><small>'+esc(style)+'</small><h4>'+esc(name)+'</h4></div><span class="szf-tipster-num">0'+(i+1)+'</span></div><p class="szf-tipster-note">'+esc(note)+'</p><div class="szf-tipster-picks">'+(legs.length?legs.map((x,j)=>'<div class="szf-tipster-leg"><div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">'+esc(couponLegLabel(x.key,x.label,x.category))+'</span><b class="szf-history-pick-odd">'+oddsFmt(x.odds)+'</b></div><p class="szf-tipster-reason"><strong>Gerekçe '+(j+1)+'</strong> · '+esc(tipsterExplain(x,m,past,s.markets))+'</p></div>').join(''):'<p class="soft">Uygun seçim henüz yok.</p>')+'</div><div class="szf-tipster-foot"><small>'+legs.length+' seçim · Toplam oran aktarırken doğrulanır</small><button class="btn small lime" type="button" data-tipster-match="'+attrs(m.id)+'" data-tipster-index="'+i+'" '+(!legs.length||s.tipsterBusy?'disabled':'')+'>'+(s.tipsterBusy?'Kontrol ediliyor…':'Kupona aktar')+'</button></div></article>';
  }).join('');
  return intro+'<p class="soft">'+esc(date)+' · '+esc(matchTitleInfo(m.title).title||m.title||'Haftalık maç')+'</p><div class="szf-tipster-grid">'+cards+'</div>';
 }

@@ -2979,15 +2979,17 @@ function fillInlineSharePreviews(){
 }
 
 function rosterPickerItems(){
- const m=rosterPickerMatch,people=weeklyPlayers.filter(x=>x.match_id===m);
+ const m=rosterPickerMatch,people=weeklyPlayers.filter(x=>String(x.match_id)===String(m));
+ const guests=extras.guests.filter(g=>String(g.match_id)===String(m)&&!people.some(p=>String(p.player_id)===String(linkedPlayerId(g))));
+ const full=people.length+guests.length>=14;
  const arr=sortPlayerCards(currentCards().filter(c=>c.display_name.toLocaleLowerCase('tr').includes(rosterSearch.toLocaleLowerCase('tr'))));
  return arr.map(c=>{
-  const joined=people.some(x=>x.player_id===c.id),declined=matchDeclines.some(x=>x.match_id===m&&x.player_id===c.id);
+  const joined=people.some(x=>String(x.player_id)===String(c.id))||guests.some(g=>String(linkedPlayerId(g))===String(c.id)),declined=matchDeclines.some(x=>String(x.match_id)===String(m)&&String(x.player_id)===String(c.id)),queued=extras.waitlist.some(x=>String(x.match_id)===String(m)&&String(x.player_id)===String(c.id));
   const photo=publicProfiles.find(p=>p.id===c.id)?.avatar_path;
   const avatar=photo
    ? `<img src="${attrs(avatarUrl(photo))}" alt="" loading="lazy">`
    : `<span>${esc(getAvatarInitials(c.display_name))}</span>`;
-  return `<div class="roster-pick-item"><div class="roster-pick-photo">${avatar}</div><div class="roster-pick-info"><b>${esc(formatPersonName(c.display_name))}</b><span>${esc(c.position)} · Genel ${publicRating(c)}</span></div><button class="btn small ${joined?'ghost':'lime'}" ${joined||declined||people.length>=14?'disabled':''} data-add-roster="${attrs(m)}" data-playerid="${attrs(c.id)}">${joined?'Kadrodaki oyuncu':declined?'Katılamıyor':people.length>=14?'Kadro dolu':'＋ Ekle'}</button></div>`
+  return `<div class="roster-pick-item"><div class="roster-pick-photo">${avatar}</div><div class="roster-pick-info"><b>${esc(formatPersonName(c.display_name))}</b><span>${esc(c.position)} · Genel ${publicRating(c)}</span></div><button class="btn small ${joined||queued||declined?'ghost':'lime'}" ${joined||queued||declined?'disabled':''} data-add-roster="${attrs(m)}" data-playerid="${attrs(c.id)}">${joined?'Kadrodaki oyuncu':declined?'Katılamıyor':queued?'Yedek listesinde':full?'＋ Yedek Ekle':'＋ Ekle'}</button></div>`
  }).join('')||'<p>Oyuncu bulunamadı.</p>';
 }
 function bindRosterPickerActions(){
@@ -2998,6 +3000,7 @@ async function addRosterPlayer(match,player){
  if(!user)return toast('Giriş yapmalısın.',true);
  if(!match||!player)return toast('Maç veya oyuncu seçimi eksik.',true);
  const button=document.querySelector(`[data-add-roster="${match}"][data-playerid="${player}"]`);
+ const previousLabel=button?.textContent||'＋ Ekle';
  if(button){button.disabled=true;button.textContent='Ekleniyor…';}
  try{
   const chosenMatch=leagueMatches.find(m=>String(m.id)===String(match));
@@ -3006,11 +3009,13 @@ async function addRosterPlayer(match,player){
   if(result.error)throw result.error;
   await loadLeagueData();
   const recorded=weeklyPlayers.some(p=>String(p.match_id)===String(match)&&String(p.player_id)===String(player));
-  if(!recorded)throw new Error('İşlem yanıtı alındı ancak oyuncu listede doğrulanamadı. Sayfayı yenileyip kontrol edin.');
-  rosterPickerMatch=null;render();toast('Oyuncu kadroya eklendi.');
+  const queued=extras.waitlist.some(p=>String(p.match_id)===String(match)&&String(p.player_id)===String(player));
+  if(!recorded&&!queued)throw new Error('İşlem yanıtı alındı ancak oyuncu listede doğrulanamadı. Sayfayı yenileyip kontrol edin.');
+  rosterPickerMatch=null;render();toast(queued?'Oyuncu yedek listesine eklendi.':'Oyuncu kadroya eklendi.');
  }catch(err){
   toast('Oyuncu eklenemedi: '+formatError(err),true);
-  if(button?.isConnected){button.disabled=false;button.textContent='＋ Ekle';}
+  if(button?.isConnected){button.disabled=false;button.textContent=previousLabel;}
+  const dialog=$('rosterPickerDialog');if(dialog?.open){let errorBox=dialog.querySelector('.roster-picker-error');if(!errorBox){errorBox=document.createElement('p');errorBox.className='auth-error roster-picker-error';dialog.querySelector('.roster-picker-list').before(errorBox);}errorBox.textContent='Oyuncu eklenemedi: '+formatError(err);}
  }
 }
 async function removeRosterPlayer(match,player){

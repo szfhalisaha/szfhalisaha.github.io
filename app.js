@@ -3022,7 +3022,7 @@ async function removeRosterPlayer(match,player){
  if(!user)return toast('Giriş yapmalısın.',true);
  const {error}=await db.rpc('szf_remove_match_player_v23',{p_match:match,p_player:player});
  if(error)return toast('Oyuncu çıkarılamadı: '+formatError(error),true);
- await loadLeagueData();render();toast('Oyuncu kadrodan çıkarıldı.');
+ teamData=null;manualRed.clear();teamMode='auto';inlineTeamBuilderOpen=false;openMatchRosters.add(String(match));await loadLeagueData();render();toast('Oyuncu çıkarıldı. Takımlar sıfırlandı; varsa ilk yedek kadroya alındı.');
 }
 let selectedMatchTab='upcoming';
 let rivalryLeft='',rivalryRight='',rivalryCompared=false,comparisonMode='rivalry';
@@ -4319,6 +4319,7 @@ async function toggleDecline(match){
  if(attending&&!confirm('Katılımını iptal etmek istediğine emin misin? Onaylarsan ilk yedek otomatik olarak senin yerine geçecek.'))return;
  matchPreferenceBusy=true;
  try{const {error}=await db.rpc('szf_decline_and_promote_v53',{p_match:match});if(error)throw error;
+ if(attending){teamData=null;manualRed.clear();teamMode='auto';inlineTeamBuilderOpen=false;openMatchRosters.add(String(match));}
  await loadLeagueData();render();toast('Katılamıyorum tercihin kaydedildi.');
  }catch(e){console.error('SZF katılamıyorum hatası:',e);toast(e?.code==='PGRST202'||e?.code==='42883'?'Supabase katılım fonksiyonu eksik. Yönetici, ZIP içindeki SUPABASE_YENI_OZELLIKLER_v53.sql dosyasını SQL Editor üzerinden kurmalı.':'Tercih kaydedilemedi: '+formatError(e)+(e?.code?' (Kod: '+e.code+')':''),true)}finally{matchPreferenceBusy=false}
 }
@@ -4348,7 +4349,7 @@ async function addGuest(match,fromPicker=false){
  if(fromPicker)rosterPickerMatch=null;
  await loadLeagueData();render();$('roster-'+match)?.classList.remove('hidden');toast('Misafir '+overall+' genel puanla kadroya eklendi.');
 }
-async function guestAction(id,action,value){let call=action==='remove'?db.rpc('szf_remove_guest_v53',{p_guest:id}):action==='team'?db.rpc('szf_guest_team_v53',{p_guest:id,p_team:value||null}):db.rpc('szf_link_guest_v53',{p_guest:id,p_player:value});const {error}=await call;if(error)return toast(formatError(error),true);await loadLeagueData();render();toast('Misafir kaydı güncellendi.');}
+async function guestAction(id,action,value){const removedMatch=action==='remove'?extras.guests.find(g=>String(g.id)===String(id))?.match_id:null;let call=action==='remove'?db.rpc('szf_remove_guest_v53',{p_guest:id}):action==='team'?db.rpc('szf_guest_team_v53',{p_guest:id,p_team:value||null}):db.rpc('szf_link_guest_v53',{p_guest:id,p_player:value});const {error}=await call;if(error)return toast(formatError(error),true);if(removedMatch){teamData=null;manualRed.clear();teamMode='auto';inlineTeamBuilderOpen=false;openMatchRosters.add(String(removedMatch));}await loadLeagueData();render();toast(action==='remove'?'Misafir çıkarıldı. Takımlar sıfırlandı; varsa ilk yedek kadroya alındı.':'Misafir kaydı güncellendi.');}
 async function addEvent(match){const val=$('event-person-'+match)?.value,kind=$('event-kind-'+match)?.value;if(!val)return toast('Gol atan oyuncuyu seç.',true);const [type,id]=val.split(':');const aid=kind==='goal'?($('event-assist-'+match)?.value||''):'';if(aid&&aid===val)return toast('Oyuncu kendi golüne asist yapamaz.',true);const [at,ap]=aid?aid.split(':'):[null,null];const {error}=kind==='own_goal'?await db.rpc('szf_add_own_goal_v109',{p_match:match,p_person:id,p_is_guest:type==='g'}):await db.rpc('szf_add_goal_assist_v115',{p_match:match,p_person:id,p_is_guest:type==='g',p_assist:ap||null,p_assist_is_guest:at==='g'});if(error)return toast(formatError(error),true);const assistSelect=$('event-assist-'+match);if(assistSelect)assistSelect.value='';await loadLeagueData();render();const freshAssist=$('event-assist-'+match);if(freshAssist)freshAssist.value='';toast('Gol ve varsa asisti birlikte kaydedildi.');}
 async function voteMvp(match){
  const target=document.querySelector(`input[name="mvp-${CSS.escape(match)}"]:checked`)?.value;

@@ -3246,19 +3246,19 @@ function tipsterExplain(x,m,past,markets){
  const fmt=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:1});
  const team=t=>t==='red'?'Kırmızı':'Beyaz';
  const scores=past.map(p=>[Number(p.red_score),Number(p.white_score)]);
- const rate=(values,test)=>values.length?' Geçmiş '+values.length+' maçın '+values.filter(test).length+' tanesinde bu sınır gerçekleşti.':'';
+ const rate=(values,test)=>values.length?' Son '+values.length+' maçın '+values.filter(test).length+' tanesi de bu tahmine uyuyor.':'';
  if(k==='over'||k==='under'){
   const n=Number(v)+.5,totals=scores.map(s=>s[0]+s[1]),avg=totals.length?totals.reduce((a,b)=>a+b,0)/totals.length:null;
-  return (avg===null?'Henüz yeterli skor geçmişi yok.':'Ligde maç başına '+fmt(avg)+' gol atılıyor.')+rate(totals,z=>k==='over'?z>n:z<n)+(k==='over'?' Hücum üretiminin bu sınırı aşabileceği bir maç senaryosu.':' Gol sayısının bu sınırın altında kalacağı daha kontrollü bir maç senaryosu.');
+  return (avg===null?'Elimizde çok fazla maç yok ama benim beklentim belli.':'Bizim maçlarda gol eksik olmuyor, ortalama '+fmt(avg)+' gol var.')+rate(totals,z=>k==='over'?z>n:z<n)+(k==='over'?' Bu hafta da filelerin boş kalacağını düşünmüyorum. '+Math.ceil(n)+' gol görürüz bence.':' Ama her maç da gol düellosuna dönmez. Bu kez '+Math.floor(n)+' golü geçmeyiz diye düşünüyorum.');
  }
  if(['ro','ru','wo','wu'].includes(k)){
   const side=k[0]==='r'?'red':'white',over=k[1]==='o',n=Number(v)+.5,values=scores.flat();
   const avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
-  return (avg===null?'Takım golü için sınırlı geçmiş veri var.':'Geçmiş maçlarda takım başına ortalama '+fmt(avg)+' gol atıldı; kadrolar her hafta değişiyor.')+' '+team(side)+' takımının '+(over?'en az '+Math.ceil(n)+' gole ulaşacağı':'en fazla '+Math.floor(n)+' golde kalacağı')+' senaryosu güncel '+oddsFmt(x.odds)+' oranıyla seçildi.';
+  return (avg===null?'Kadrolara bakınca benim beklentim şu: ':'Bizim ligde bir takım ortalama '+fmt(avg)+' gol atıyor. ')+(over?team(side)+' takımından '+Math.ceil(n)+' gol beklemek bana hiç uzak gelmiyor.':team(side)+' takımının bu kez '+Math.floor(n)+' golü geçemeyeceğini düşünüyorum. Her hafta aynı hücum performansını beklememek lazım.');
  }
  if(k==='red'||k==='white'){
   const other=markets.find(a=>a.key===(k==='red'?'white':'red'));
-  return 'Güncel galibiyet oranı '+oddsFmt(x.odds)+(other?'; rakibin oranı '+oddsFmt(other.odds):'')+'. '+(other&&Math.abs(Number(other.odds)-Number(x.odds))<.20?'İki kadro birbirine çok yakın; küçük bir oyun üstünlüğü sonucu belirleyebilir.':'Kadro gücüne göre hesaplanan oranlar bu takımın galibiyet senaryosunu değerlendirmeye değer kılıyor.');
+  return (other&&Math.abs(Number(other.odds)-Number(x.odds))<.20?'Ortada bir maç var, iki takım da kazanabilir. Bunu kabul edelim. ':'Oranlara bakınca kadrolar arasında bir fark var. ')+'Ben bu hafta '+team(k)+' takımını bir adım önde görüyorum. '+(other&&Math.abs(Number(other.odds)-Number(x.odds))<.20?'Maçın kaderini ufak hatalar belirler.':'Sahada nasıl bir oyun çıkacak, onu da göreceğiz.');
  }
  if(/^(g1|g2|a1|a2|ga)$/.test(k)){
   const actor=x.key.slice(x.key.indexOf(':')+1),id=actor.slice(2),name=x.label.split(' · ')[0];
@@ -3274,29 +3274,29 @@ function tipsterExplain(x,m,past,markets){
    const s=per.get(mid)||[0,0];if(e.kind==='goal'){goals++;s[0]++;}if(e.kind==='assist'){assists++;s[1]++;}per.set(mid,s);
   }
   const type=k==='ga'?'gol veya asist':k.startsWith('g')?'gol':'asist',threshold=k==='g2'||k==='a2'?2:1;
-  if(!played.size)return name+' için tamamlanmış maç verisi sınırlı. '+oddsFmt(x.odds)+' oranı mevcut oyuncu modelinden geliyor; bu nedenle '+type+' beklentisi kesin değil.';
+  if(!played.size)return name+' hakkında henüz çok şey bilmiyoruz, o yüzden büyük konuşmayayım. Bu hafta '+(k==='ga'?'skora katkı verebilir':k.startsWith('g')?'gol bulabilir':'asist yapabilir')+' diye düşünüyorum ama biraz soru işareti var.';
   const hits=[...played].filter(mid=>{const s=per.get(mid)||[0,0];return (k==='ga'?s[0]+s[1]:k.startsWith('g')?s[0]:s[1])>=threshold;}).length;
-  return name+' geçmiş '+played.size+' maçta '+goals+' gol ve '+assists+' asist üretti. Bu seçimin koşulu '+hits+' maçta gerçekleşti. '+(hits===0?'Geçmiş veri bu tercihi desteklemiyor; güncel modele dayanan riskli bir alternatif.':'Güncel kadro ve oyuncu oranı da değerlendirilerek '+type+' katkısı beklenen bir senaryo seçildi.');
+  return name+' '+played.size+' maçta '+goals+' gol, '+assists+' asist yapmış. '+(hits===0?'Daha önce bu tahmini karşılamamış, farkındayım. O yüzden burada biraz risk alıyorum.':played.size===hits?'Oynadığı her maçta bu beklentiyi karşılamış. Bu hafta da '+(k==='ga'?'skora dokunmasını':k.startsWith('g')?'fileleri havalandırmasını':'arkadaşlarına gol hazırlamasını')+' bekliyorum.':'Bu tahmin '+hits+' maçta tutmuş. '+(k==='ga'?'Skora bir şekilde katkı vermesini':k.startsWith('g')?threshold===2?'bu hafta iki gol bulmasını':'bu hafta golle buluşmasını':threshold===2?'iki asist çıkarmasını':'bir asist yapmasını')+' bekliyorum, bakalım bizi yanıltacak mı.');
  }
  if(k==='half'){
   const halves=past.filter(p=>p.half_red_score!=null&&p.half_white_score!=null);
   const hits=halves.filter(p=>v==='red'?p.half_red_score>p.half_white_score:v==='white'?p.half_white_score>p.half_red_score:p.half_red_score===p.half_white_score).length;
-  return (halves.length?'İlk yarı verisi bulunan '+halves.length+' maçın '+hits+' tanesinde bu sonuç görüldü.':'İlk yarı geçmişi henüz sınırlı.')+' '+(v==='draw'?'Devrenin eşitlikle kapanması':team(v)+' takımının devreye önde girmesi')+' güncel modelin alternatif maç senaryolarından biri.';
+  return (halves.length?'İlk yarısını bildiğimiz '+halves.length+' maç var, bunların '+hits+' tanesi böyle bitmiş.':'Devrelerle ilgili elimizde çok veri yok.')+' Ben '+(v==='draw'?'ilk yarıda iki takımın birbirine üstünlük kuramayacağını':team(v)+' takımının devreyi önde kapatacağını')+' düşünüyorum.';
  }
  if(k==='period'){
   const halves=past.filter(p=>p.half_red_score!=null&&p.half_white_score!=null);
   const hits=halves.filter(p=>{const h=Number(p.half_red_score)+Number(p.half_white_score),t=Number(p.red_score)+Number(p.white_score);return v==='first'?2*h>t:v==='second'?2*h<t:2*h===t;}).length;
-  return (halves.length?'Devre skoru kayıtlı '+halves.length+' maçın '+hits+' tanesinde bu gol dağılımı görüldü.':'Devre gol dağılımı için yeterli geçmiş henüz yok.')+' Gol zamanlaması belirsiz olduğundan bu seçenek daha değişken bir senaryo.';
+  return (halves.length?'Devre skorlarını bildiğimiz '+halves.length+' maçın '+hits+' tanesi bu şekilde sonuçlanmış.':'Bu konuda elimizde pek fazla veri yok.')+' '+(v==='first'?'Bence goller daha çok ilk yarıda gelir.':v==='second'?'Maç ilerledikçe oyun açılır, ikinci yarıda daha çok gol bekliyorum.':'İki devrede de aynı sayıda gol çıkabilir ama kolay tahmin değil.');
  }
  if(k==='first'||k==='last'){
   const field=k==='first'?'first_goal_team':'last_goal_team',known=past.filter(p=>['red','white'].includes(p[field]));
-  return (known.length?'Gol sırası kayıtlı '+known.length+' maçın '+known.filter(p=>p[field]===v).length+' tanesinde '+team(v)+' bu golü attı.':'Gol sırası verisi henüz sınırlı.')+' Güncel takım oranına göre '+team(v)+' takımının '+(k==='first'?'ilk':'son')+' golü atacağı senaryo seçildi.';
+  return (known.length?'Bunu bildiğimiz '+known.length+' maçın '+known.filter(p=>p[field]===v).length+' tanesinde '+team(v)+' bu golü atmış.':'İlk ve son gol işi biraz şansa da bakıyor.')+' Ben '+(k==='first'?'açılış golünü':'son sözü')+' '+team(v)+' takımından bekliyorum.';
  }
  if(k==='rm'||k==='wm'){
   const lo=Number(v),hi=Number(v2),diff=scores.map(s=>Math.abs(s[0]-s[1]));
-  return (diff.length?'Son '+diff.length+' maçın '+diff.filter(d=>d>=lo&&d<=hi).length+' tanesi bu galibiyet farkıyla tamamlandı (takım renginden bağımsız).':'Galibiyet farkı geçmişi henüz sınırlı.')+' '+team(k==='rm'?'red':'white')+' takımının bu farkı yaratacağı senaryo yüksek belirsizlik taşıyor.';
+  return (diff.length?'Son '+diff.length+' maçın '+diff.filter(d=>d>=lo&&d<=hi).length+' tanesinde bu gol farkını gördük.':'Gol farkıyla ilgili elimizde çok maç yok.')+' Bu kez '+team(k==='rm'?'red':'white')+' takımından böyle bir galibiyet bekliyorum. Tutarsa güzel olur ama kolay seçim değil.';
  }
- return 'Bu seçim güncel '+oddsFmt(x.odds)+' oranı üzerinden değerlendirildi; sonuç kesin değildir.';
+ return 'Benim bu maç için bir diğer beklentim de bu. Tabii sahada her şey değişebilir.';
 }
 function renderTipsterWriters(matches){
  const m=[...matches].sort((a,b)=>Date.parse(a.match_date)-Date.parse(b.match_date))[0];
@@ -3310,8 +3310,8 @@ function renderTipsterWriters(matches){
  const average=past.length?(past.reduce((n,x)=>n+Number(x.red_score)+Number(x.white_score),0)/past.length).toLocaleString('tr-TR',{maximumFractionDigits:1}):null;
  const cards=tipsterPicks(m,s.markets).map((writer,i)=>{
   const {name,style,k1,legs}=writer;
-  const note=(k1==='total'||k1==='margin')&&average?'Geçmiş '+past.length+' maçın toplam gol ortalaması '+average+'. Bu senaryo güncel skor dağılımı oranlarından seçildi.':k1==='player'?'Oyuncuların form ve katkı verilerinden hesaplanan güncel oranları temel alan bir senaryo.':'Güncel takım ve maç senaryosu oranlarını bir araya getiren alternatif bir seçim.';
-  return '<article class="szf-tipster-card"><div class="szf-tipster-head"><span class="szf-tipster-avatar" aria-hidden="true">'+esc(name.split(' ').map(n=>n[0]).slice(0,2).join(''))+'</span><div><small>'+esc(style)+'</small><h4>'+esc(name)+'</h4></div><span class="szf-tipster-num">0'+(i+1)+'</span></div><p class="szf-tipster-note">'+esc(note)+'</p><div class="szf-tipster-picks">'+(legs.length?legs.map((x,j)=>'<div class="szf-tipster-leg"><div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">'+esc(couponLegLabel(x.key,x.label,x.category))+'</span><b class="szf-history-pick-odd">'+oddsFmt(x.odds)+'</b></div><p class="szf-tipster-reason"><strong>Gerekçe '+(j+1)+'</strong> · '+esc(tipsterExplain(x,m,past,s.markets))+'</p></div>').join(''):'<p class="soft">Uygun seçim henüz yok.</p>')+'</div><div class="szf-tipster-foot"><small>'+legs.length+' seçim · Toplam oran aktarırken doğrulanır</small><button class="btn small lime" type="button" data-tipster-match="'+attrs(m.id)+'" data-tipster-index="'+i+'" '+(!legs.length||s.tipsterBusy?'disabled':'')+'>'+(s.tipsterBusy?'Kontrol ediliyor…':'Kupona aktar')+'</button></div></article>';
+  const note=legs.length===1?'Bu hafta işi uzatmayacağım, tek bir tahminim var.':legs.length===2?'İki seçim yaptım. Bakalım sahada düşündüğümüz gibi bir maç izleyecek miyiz?':'Bu hafta biraz cesur davranıyorum. Birkaç farklı beklentim var, hepsini aşağıda anlattım.';
+  return '<article class="szf-tipster-card"><div class="szf-tipster-head"><span class="szf-tipster-avatar" aria-hidden="true">'+esc(name.split(' ').map(n=>n[0]).slice(0,2).join(''))+'</span><div><small>'+esc(style)+'</small><h4>'+esc(name)+'</h4></div><span class="szf-tipster-num">0'+(i+1)+'</span></div><p class="szf-tipster-note">'+esc(note)+'</p><div class="szf-tipster-picks">'+(legs.length?legs.map((x,j)=>'<div class="szf-tipster-leg"><div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">'+esc(couponLegLabel(x.key,x.label,x.category))+'</span><b class="szf-history-pick-odd">'+oddsFmt(x.odds)+'</b></div><p class="szf-tipster-reason">'+esc(tipsterExplain(x,m,past,s.markets))+'</p></div>').join(''):'<p class="soft">Uygun seçim henüz yok.</p>')+'</div><div class="szf-tipster-foot"><small>'+legs.length+' seçim · Toplam oran aktarırken doğrulanır</small><button class="btn small lime" type="button" data-tipster-match="'+attrs(m.id)+'" data-tipster-index="'+i+'" '+(!legs.length||s.tipsterBusy?'disabled':'')+'>'+(s.tipsterBusy?'Kontrol ediliyor…':'Kupona aktar')+'</button></div></article>';
  }).join('');
  return intro+'<p class="soft">'+esc(date)+' · '+esc(matchTitleInfo(m.title).title||m.title||'Haftalık maç')+'</p><div class="szf-tipster-grid">'+cards+'</div>';
 }

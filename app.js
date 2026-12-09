@@ -3300,7 +3300,7 @@ function tipsterExplain(x,m,past,markets){
 }
 function renderTipsterWriters(matches){
  const m=[...matches].sort((a,b)=>Date.parse(a.match_date)-Date.parse(b.match_date))[0];
- const intro='<div class="szf-tipster-intro"><small>HAFTANIN ÜÇ YAZARI</small><h3>✍️ Tahmin Yazarları</h3><p class="soft">Her hafta 12 kişilik kadrodan üç farklı yazar. Otomatik üretilen kurgusal parodi tahminleri; gerçek kişilerin görüşleri veya tavsiyeleri değildir. Yalnızca sanal puan oyunu içindir.</p></div>';
+ const intro='<div class="szf-tipster-intro"><small>HAFTANIN ÜÇ YAZARI · PARODİ</small><h3>✍️ Tahmin Yazarları</h3></div>';
  if(!m)return intro+'<p class="empty">Tahmine açık maç yok.</p>';
  const s=couponState(m.id);
  if(s.markets===null)return intro+'<p class="soft" role="status">'+(s.error?'Oranlar yüklenemedi.':'Güncel oranlar yükleniyor…')+'</p>'+(s.error?'<button class="btn small ghost" data-coupon-load="'+attrs(m.id)+'">Tekrar dene</button>':'');

@@ -3193,6 +3193,85 @@ function renderRecentWinningCoupons(){
  recentWinningTimer=setTimeout(prune,Math.max(1,Math.min(...winners.map(x=>Date.parse(x.expires_at)))-Date.now()));
  return `<section id="szf-recent-winners" class="match-panel" style="margin:0 0 16px"><h3>🏆 Şeref Tribünü</h3><p class="soft">Haftanın kazanan kuponları, maç bitiminden itibaren 48 saat boyunca Tahmin Ligi ana sayfasında yayınlanır.</p><div class="szf-history-list">${winners.map(x=>`<article class="szf-history-card" data-history-status="won" data-winner-expires="${Date.parse(x.expires_at)}"><div class="szf-history-head"><strong>${esc(x.display_name||'Oyuncu')}</strong><strong class="szf-history-status">✓ Kazandı</strong></div><p class="soft">${esc(new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',timeZone:'Europe/Istanbul'}).format(new Date(x.match_date)))}</p><div class="szf-history-picks">${(x.labels||[]).map(l=>`<div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">${esc(l)}</span></div>`).join('')}</div><div class="szf-history-metrics"><div><small>Kullanılan puan</small><b>${pointsFmt(x.stake)}</b></div><div><small>Toplam oran</small><b>${oddsFmt(x.odds)}</b></div><div><small>Kazanılan puan</small><b class="szf-history-return">${pointsFmt(x.payout)}</b></div></div></article>`).join('')}</div></section>`;
 }
+
+// Weekly fictional writers for the virtual-points prediction game.
+const tipsterWriters=[["Can Tongo","Gol analizi","total","player",1.72,1.65],["Genco Boran","Dengeli kupon","team","result",1.76,2],["Ozan German","Oyuncu performansı","player","total",2.05,2.35],["Ali Erim","Maç senaryosu","result","team",2,1.7],["Juan Kaan","İlk yarı analizi","half","player",2.2,1.8],["Caner İşbeğendiren","Alternatif seçimler","period","team",2.1,1.75],["Berkuk Ünyay","Hücum hattı","player","team",2.3,1.65],["Barış Dinçarslan","Skor beklentisi","total","margin",1.8,4.1],["Cem Altıparmak","Gol sırası","first","total",1.9,1.75],["İlker Yılmaz","Takım dengesi","team","half",1.8,2.2],["Kerim Can Özdal","Form analizi","player","result",1.8,2],["Magic Osman","Sürpriz senaryo","margin","player",4.2,2.6]];
+function tipsterWeekWriters(m){
+ const week=Math.floor((Date.parse(m.match_date)-Date.parse('2026-12-13T21:00:00Z'))/604800000);
+ const group=((week%4)+4)%4;
+ return tipsterWriters.slice(group*3,group*3+3);
+}
+function tipsterPicks(m,markets){
+ const valid=(markets||[]).filter(x=>Number.isFinite(Number(x.odds))&&Number(x.odds)>=1.05);
+ const keepers=new Set(valid.filter(x=>x.category==='Kaleci').map(x=>x.key.slice(x.key.indexOf(':')+1)));
+ const groups={
+ total:x=>/^(over|under):/.test(x.key),
+ team:x=>/^(ro|ru|wo|wu):/.test(x.key),
+ result:x=>/^(red|white)$/.test(x.key),
+ player:x=>/^(g1|g2|a1|a2|ga):/.test(x.key)&&!keepers.has(x.key.slice(x.key.indexOf(':')+1)),
+ half:x=>/^half:/.test(x.key),
+ period:x=>/^period:/.test(x.key),
+ margin:x=>/^(rm|wm):/.test(x.key),
+ first:x=>/^(first|last):/.test(x.key)
+ };
+ const teams=Object.create(null);
+ for(const p of weeklyPlayers)if(String(p.match_id)===String(m.id))teams['p:'+p.player_id]=p.team_color;
+ for(const g of extras.guests)if(String(g.match_id)===String(m.id))teams['g:'+g.id]=g.team_color;
+ const used=new Set();
+ const ranked=(kind,target)=>valid.filter(groups[kind]).sort((a,b)=>Math.abs(Math.log(Number(a.odds)/target))-Math.abs(Math.log(Number(b.odds)/target))||a.key.localeCompare(b.key));
+ return tipsterWeekWriters(m).map(([name,style,k1,k2,o1,o2])=>{
+  const first=ranked(k1,o1),second=ranked(k2,o2);
+  let legs=[];
+  for(const unique of [true,false]){
+   outer:for(const a of first){
+    if(unique&&used.has(a.key))continue;
+    for(const b of second){
+     if(unique&&used.has(b.key))continue;
+     if(a.key!==b.key&&couponPicksCompatible([a.key,b.key],teams)){legs=[a,b];break outer;}
+    }
+   }
+   if(legs.length)break;
+  }
+  if(!legs.length&&first.length)legs=[first.find(x=>!used.has(x.key))||first[0]];
+  legs.forEach(x=>used.add(x.key));
+  return {name,style,k1,legs};
+ });
+}
+function renderTipsterWriters(matches){
+ const m=[...matches].sort((a,b)=>Date.parse(a.match_date)-Date.parse(b.match_date))[0];
+ const intro='<div class="szf-tipster-intro"><small>HAFTANIN ÜÇ YAZARI</small><h3>✍️ Tahmin Yazarları</h3><p class="soft">Her hafta 12 kişilik kadrodan üç farklı yazar. Otomatik üretilen kurgusal parodi tahminleri; gerçek kişilerin görüşleri veya tavsiyeleri değildir. Yalnızca sanal puan oyunu içindir.</p></div>';
+ if(!m)return intro+'<p class="empty">Tahmine açık maç yok.</p>';
+ const s=couponState(m.id);
+ if(s.markets===null)return intro+'<p class="soft" role="status">'+(s.error?'Oranlar yüklenemedi.':'Güncel oranlar yükleniyor…')+'</p>'+(s.error?'<button class="btn small ghost" data-coupon-load="'+attrs(m.id)+'">Tekrar dene</button>':'');
+ if(!s.markets.length)return intro+'<p class="soft">Öneriler takımlar kurulduğunda hazırlanır.</p>';
+ const date=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',timeZone:'Europe/Istanbul'}).format(new Date(m.match_date));
+ const past=leagueMatches.filter(x=>x.status==='completed'&&x.red_score!=null&&x.white_score!=null&&Date.parse(x.match_date)<Date.parse(m.match_date));
+ const average=past.length?(past.reduce((n,x)=>n+Number(x.red_score)+Number(x.white_score),0)/past.length).toLocaleString('tr-TR',{maximumFractionDigits:1}):null;
+ const cards=tipsterPicks(m,s.markets).map((writer,i)=>{
+  const {name,style,k1,legs}=writer;
+  const note=(k1==='total'||k1==='margin')&&average?'Geçmiş '+past.length+' maçın toplam gol ortalaması '+average+'. Bu senaryo güncel skor dağılımı oranlarından seçildi.':k1==='player'?'Oyuncuların form ve katkı verilerinden hesaplanan güncel oranları temel alan bir senaryo.':'Güncel takım ve maç senaryosu oranlarını bir araya getiren alternatif bir seçim.';
+  return '<article class="szf-tipster-card"><div class="szf-tipster-head"><span class="szf-tipster-avatar" aria-hidden="true">'+esc(name.split(' ').map(n=>n[0]).slice(0,2).join(''))+'</span><div><small>'+esc(style)+'</small><h4>'+esc(name)+'</h4></div><span class="szf-tipster-num">0'+(i+1)+'</span></div><p class="szf-tipster-note">'+esc(note)+'</p><div class="szf-tipster-picks">'+(legs.length?legs.map(x=>'<div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">'+esc(couponLegLabel(x.key,x.label,x.category))+'</span><b class="szf-history-pick-odd">'+oddsFmt(x.odds)+'</b></div>').join(''):'<p class="soft">Uygun seçim henüz yok.</p>')+'</div><div class="szf-tipster-foot"><small>'+legs.length+' seçim · Toplam oran aktarırken doğrulanır</small><button class="btn small lime" type="button" data-tipster-match="'+attrs(m.id)+'" data-tipster-index="'+i+'" '+(!legs.length||s.tipsterBusy?'disabled':'')+'>'+(s.tipsterBusy?'Kontrol ediliyor…':'Kupona aktar')+'</button></div></article>';
+ }).join('');
+ return intro+'<p class="soft">'+esc(date)+' · '+esc(matchTitleInfo(m.title).title||m.title||'Haftalık maç')+'</p><div class="szf-tipster-grid">'+cards+'</div>';
+}
+async function applyTipsterCoupon(id,index){
+ const m=leagueMatches.find(x=>String(x.id)===String(id)&&x.status==='open'&&Date.parse(x.match_date)>Date.now());
+ const s=couponState(id);
+ if(!m||!s.markets?.length||s.tipsterBusy||couponBusy)return;
+ const keys=tipsterPicks(m,s.markets)[index]?.legs.map(x=>x.key);
+ if(!keys?.length)return;
+ if(s.selected.length&&JSON.stringify([...s.selected].sort())!==JSON.stringify([...keys].sort())&&!confirm('Mevcut kupon seçimlerin yerine bu öneri aktarılsın mı?'))return;
+ const markets=s.markets,version=s.version,epoch=s.marketEpoch,owner=user?.id;
+ s.tipsterBusy=true;render();
+ let data,error;
+ try{({data,error}=await db.rpc('szf_coupon_quote_v359',{m:id,keys}));}catch(e){error=e;}
+ s.tipsterBusy=false;
+ if(user?.id!==owner||couponBoard.get(id)!==s||s.markets!==markets||s.version!==version||s.marketEpoch!==epoch||view!=='league'||leaguePageTab!=='writers'){if(view==='league'&&leaguePageTab==='writers')render();return;}
+ if(error||!data?.keys||!Number.isFinite(Number(data.odds))){toast(error?formatError(error):'Öneri doğrulanamadı. Güncel oranlarla tekrar dene.',true);render();return;}
+ s.version++;s.selected=[...data.keys];s.quote=data;s.accepted={selected:[...s.selected],quote:data};s.scoreRed='';s.scoreWhite='';s.error='';
+ leaguePageTab='active';render();
+ document.querySelector('.coupon-slip')?.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
 function renderLeague(){
  const leagueTitles=['Bahis Baronu','Oran Mafyası','Kupon Kurdu','Risk Tüccarı','Tahmin Fedaisi'];
  const rows=leagueStandings.map((w,i)=>`<div class="league-rank ${i<5?'league-podium league-podium-'+(i+1):''}"><span>${i+1}.</span><div class="league-rank-person"><strong>${esc(formatPersonName(w.display_name||'Oyuncu'))}</strong>${leagueTitles[i]?`<small class="league-rank-title">${['👑','🕶️','🐺','🎩','🔫'][i]} ${leagueTitles[i]}</small>`:''}</div><b>${Math.round(Number(w.balance||0)/10).toLocaleString('tr-TR')} puan</b></div>`).join('');
@@ -3239,8 +3318,8 @@ function renderLeague(){
  return sectionHead('🏆 Tahmin Ligi','Bu platform yalnızca eğlence amaçlı bir spor tahmin oyunudur. Gerçek para kullanılmaz. Puanların maddi değeri yoktur ve paraya çevrilemez.')+
  `<div class="league-wallet"><small>SANAL PUAN BAKİYESİ</small><h2>${pointsFmt(leagueWallet?.balance)} puan</h2><p>Başlangıç 100 · Sonuçlanan maçta oynayana +100, diğer oyunculara +50 · Minimum kupon 50 puan</p></div>
  ${renderRecentWinningCoupons()}
- <div class="szf-league-tabs" role="tablist" aria-label="Tahmin Ligi bölümleri">${[['active','Aktif Tahminler'],['coupons','Kuponlarım'],['ranking','Puan Sıralaması']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${leaguePageTab===k}" class="szf-league-tab ${leaguePageTab===k?'active':''}" data-league-tab="${k}">${l}</button>`).join('')}</div>
- <section class="szf-league-tab-panel" role="tabpanel">${leaguePageTab==='active'?`<h3>Açık maçlar</h3>${cards||'<p class="empty">Tahmine açık maç yok.</p>'}`:leaguePageTab==='coupons'?`<h3>Kuponlarım</h3>
+ <div class="szf-league-tabs" role="tablist" aria-label="Tahmin Ligi bölümleri">${[['active','Aktif Tahminler'],['writers','Tahmin Yazarları'],['coupons','Kuponlarım'],['ranking','Puan Sıralaması']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${leaguePageTab===k}" class="szf-league-tab ${leaguePageTab===k?'active':''}" data-league-tab="${k}">${l}</button>`).join('')}</div>
+ <section class="szf-league-tab-panel" role="tabpanel">${leaguePageTab==='active'?`<h3>Açık maçlar</h3>${cards||'<p class="empty">Tahmine açık maç yok.</p>'}`:leaguePageTab==='writers'?renderTipsterWriters(matches):leaguePageTab==='coupons'?`<h3>Kuponlarım</h3>
  <div class="coupon-tabs" aria-label="Kuponlarım filtreleri">${tabs.map(([k,l])=>`<button type="button" class="btn small ${leagueHistoryTab===k?'lime':'ghost'}" aria-pressed="${leagueHistoryTab===k}" data-coupon-tab="${k}">${l} <small>${all.filter(x=>bucket(x)===k).length}</small></button>`).join('')}</div>
  <div class="szf-history-list">${visible.length?Array.from(new Set(visible.map(x=>x.match_id))).map(id=>({id,m:leagueMatches.find(z=>z.id===id),items:visible.filter(x=>x.match_id===id)})).sort((a,b)=>String(b.m?.match_date||b.items[0]?.placed_at||'').localeCompare(String(a.m?.match_date||a.items[0]?.placed_at||''))).map(({m,items})=>{
  const date=m?.match_date?new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}).format(new Date(m.match_date)):'Geçmiş maç';
@@ -3256,7 +3335,7 @@ function renderLeague(){
  }).join('')}</section>`;
  }).join(''):'<p class="empty">Bu sekmede kupon yok.</p>'}</div>`:`<h3>🏆 Puan sıralaması</h3>${rows||'<p class="empty">Henüz sıralama yok.</p>'}`}</section>`;
 }
-function couponMarketsVisible(){return view==='league'&&!selectedPlayer&&leaguePageTab==='active';}
+function couponMarketsVisible(){return view==='league'&&!selectedPlayer&&['active','writers'].includes(leaguePageTab);}
 function prefetchOpenCouponMarkets(){
  if(!db||!user)return;
  for(const m of leagueMatches){
@@ -3372,7 +3451,7 @@ function render(){
  if(scoreFocus&&view==='assessment'){const field=[...document.querySelectorAll('[data-v70-score]')].find(x=>x.dataset.v70Score===scoreFocus.key&&x.closest('[data-target]')?.dataset.target===scoreFocus.target);if(field){field.focus({preventScroll:true});try{field.setSelectionRange(scoreFocus.start,scoreFocus.end)}catch(_){}}}
  if(view==='matches')for(const id of openMatchRosters){$('roster-'+id)?.classList.remove('hidden');$('roster-'+id)?.closest('.szf-history-compact')?.classList.add('szf-history-open');}
  bindContent();
- if(view==='league'&&!selectedPlayer&&leaguePageTab==='active')for(const m of leagueMatches){const s=couponState(m.id);if(m.status==='open'&&new Date(m.match_date).getTime()>Date.now()&&s.markets===null&&!s.busy&&!s.error)queueMicrotask(()=>{if(view==='league'&&leaguePageTab==='active'&&!s.busy&&s.markets===null&&!s.error)loadCouponMarkets(m.id);});}
+ if(couponMarketsVisible())for(const m of leagueMatches){const s=couponState(m.id);if(m.status==='open'&&new Date(m.match_date).getTime()>Date.now()&&s.markets===null&&!s.busy&&!s.error)queueMicrotask(()=>{if(couponMarketsVisible()&&!s.busy&&s.markets===null&&!s.error)loadCouponMarkets(m.id);});}
  fillInlineSharePreviews();
 }
 function bindContent(){
@@ -3574,6 +3653,7 @@ function bindContent(){
  // v182: delta clicks handled via a persistent delegated handler (safe across rerenders).
  document.querySelectorAll('[data-assessment-select]').forEach(el=>el.addEventListener('click',()=>{weeklyIndex=Number(el.dataset.assessmentSelect);render()}));
  document.querySelectorAll('[data-assess]').forEach(el=>el.addEventListener('click',()=>submitAssessment(el.dataset.match,el.dataset.player,el.dataset.assess,Number(el.dataset.delta))));
+ document.querySelectorAll('[data-tipster-match]').forEach(el=>el.addEventListener('click',()=>applyTipsterCoupon(el.dataset.tipsterMatch,Number(el.dataset.tipsterIndex))));
  document.querySelectorAll('[data-coupon-load]').forEach(el=>el.addEventListener('click',()=>loadCouponMarkets(el.dataset.couponLoad)));
  document.querySelectorAll('[data-score-pick-red],[data-score-pick-white]').forEach(el=>el.addEventListener('change',()=>{const red=el.hasAttribute('data-score-pick-red');const st=couponState(red?el.dataset.scorePickRed:el.dataset.scorePickWhite);if(red)st.scoreRed=el.value;else st.scoreWhite=el.value;render();}));
  document.querySelectorAll('[data-coupon-key]').forEach(el=>el.addEventListener('click',()=>toggleCouponLeg(el.dataset.couponMatch,el.dataset.couponKey)));

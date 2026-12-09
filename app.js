@@ -3249,7 +3249,7 @@ function tipsterPicks(m,markets){
  });
 }
 // Kırmızı/Beyaz are temporary weekly assignments, not persistent teams.
-function tipsterCurrentAttack(m,markets,side){
+function tipsterSpotlight(m,markets,side,used,mode='attack'){
  const teams=new Map();
  for(const p of weeklyPlayers)if(String(p.match_id)===String(m.id))teams.set('p:'+p.player_id,p.team_color);
  for(const g of extras.guests)if(String(g.match_id)===String(m.id)){
@@ -3257,9 +3257,20 @@ function tipsterCurrentAttack(m,markets,side){
   const linked=linkedPlayerId(g);if(linked&&!teams.has('p:'+linked))teams.set('p:'+linked,g.team_color);
  }
  const keepers=new Set(markets.filter(x=>x.category==='Kaleci').map(x=>x.key.slice(x.key.indexOf(':')+1)));
- return markets.filter(x=>x.key.startsWith('g1:')&&teams.get(x.key.slice(3))===side&&!keepers.has(x.key.slice(3))&&Number.isFinite(Number(x.odds))).sort((a,b)=>Number(a.odds)-Number(b.odds)).slice(0,2).map(x=>x.label.split(' · ')[0]).join(' ve ');
+ const prefix=mode==='creation'?'a1:':mode==='keeper'?'ku4:':'g1:';
+ const candidates=markets.filter(x=>x.key.startsWith(prefix)&&teams.get(x.key.slice(prefix.length))===side&&(mode==='keeper'||!keepers.has(x.key.slice(prefix.length)))&&Number.isFinite(Number(x.odds)))
+ .map(x=>({name:x.label.split(' · ')[0],odds:Number(x.odds)}))
+ .filter(x=>x.name&&!used.has(x.name.trim().toLocaleLowerCase('tr-TR')))
+ .sort((a,b)=>a.odds-b.odds||a.name.localeCompare(b.name,'tr'));
+ if(!candidates.length)return '';
+ // Rotate among plausible candidates, not merely the same top two every week.
+ const week=Math.floor(Date.parse(m.match_date)/604800000);
+ const eligible=candidates.filter(x=>x.odds<=candidates[0].odds*1.35).slice(0,3);
+ const picked=eligible[((week%eligible.length)+eligible.length)%eligible.length];
+ used.add(picked.name.trim().toLocaleLowerCase('tr-TR'));
+ return picked.name;
 }
-function tipsterExplain(x,m,past,markets){
+function tipsterExplain(x,m,past,markets,used=new Set()){
  const [k,v,v2]=x.key.split(':');
  const fmt=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:1});
  const team=t=>t==='red'?'Kırmızı':'Beyaz';
@@ -3272,13 +3283,14 @@ function tipsterExplain(x,m,past,markets){
  if(['ro','ru','wo','wu'].includes(k)){
   const side=k[0]==='r'?'red':'white',over=k[1]==='o',n=Number(v)+.5,values=scores.flat();
   const avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
-  const names=tipsterCurrentAttack(m,markets,side);
-  return (avg===null?'': 'Bizim ligde bir takım ortalama '+fmt(avg)+' gol atıyor. ')+(over?(names?'Bu haftaki '+team(side)+' kadrosunda '+names+' var. ':'Bu haftaki '+team(side)+' kadrosuna bakıyorum. ')+Math.ceil(n)+' golü bulabileceklerini düşünüyorum.':(names?names+' bu hafta '+team(side)+' tarafta ama ':'Bu haftaki '+team(side)+' kadrosundan ')+Math.floor(n)+' golün üstünü beklemiyorum. Rakibin de ne kadar izin vereceği önemli.');
+  const name=over?tipsterSpotlight(m,markets,side,used,'attack'):tipsterSpotlight(m,markets,side==='red'?'white':'red',used,'keeper');
+  return (avg===null?'':'Bizim maçlarda takım başına ortalama '+fmt(avg)+' gol çıkıyor. ')+(over?(name?'Bu hafta '+name+' da '+team(side)+' kadrosunda. Onun da gol katkısı vermesini bekliyorum. ':'')+Math.ceil(n)+' gol bence uzak bir ihtimal değil.':(name?'Rakip kalede '+name+' var; onun performansı da önemli. ':'')+'Ben '+team(side)+' tarafının '+Math.floor(n)+' golü geçemeyeceğini düşünüyorum.');
  }
  if(k==='red'||k==='white'){
   const other=markets.find(a=>a.key===(k==='red'?'white':'red'));
-  const names=tipsterCurrentAttack(m,markets,k);
-  return (other&&Math.abs(Number(other.odds)-Number(x.odds))<.20?'İki kadro da birbirine yakın. ':'Bu haftaki kadrolar arasında biraz fark var. ')+(names?'Ben '+names+' bulunan '+team(k)+' kadrosuna biraz daha yakınım. ':'Ben bu haftaki '+team(k)+' kadrosunu tercih ediyorum. ')+'Bakalım sahada uyumu kim daha çabuk yakalayacak.';
+  const name=tipsterSpotlight(m,markets,k,used,'keeper');
+  const close=other&&Math.abs(Number(other.odds)-Number(x.odds))<.20;
+  return (close?'Kağıt üzerinde başa baş bir maç. ':'Bu haftaki kadrolara baktığımda dengeler biraz farklı. ')+(name?'Böyle maçlarda kalecinin eli çok değerli; '+name+' iyi bir gün geçirirse '+team(k)+' tarafı avantaj sağlayabilir. ':'Bence burada tek tek golcülerden çok savunma ve takım uyumu belirleyici olacak. ')+'Benim tercihim '+team(k)+' galibiyeti, ama kolay maç değil.';
  }
  if(/^(g1|g2|a1|a2|ga)$/.test(k)){
   const actor=x.key.slice(x.key.indexOf(':')+1),id=actor.slice(2),name=x.label.split(' · ')[0];
@@ -3302,8 +3314,8 @@ function tipsterExplain(x,m,past,markets){
   const halves=past.filter(p=>p.half_red_score!=null&&p.half_white_score!=null);
   const draws=halves.filter(p=>p.half_red_score===p.half_white_score).length;
   if(v==='draw')return (halves.length?'Devre skorunu bildiğimiz '+halves.length+' maçın '+draws+' tanesi eşitlikle bitmiş. ':'')+'Bu haftaki kadrolar ilk yarıda birbirini tartabilir. Ben devrede beraberlik bekliyorum.';
-  const names=tipsterCurrentAttack(m,markets,v);
-  return (names?'Bu hafta '+team(v)+' kadrosunda '+names+' var. ':'Bu haftaki '+team(v)+' kadrosuna bakınca ' )+'Maça iyi başlayıp devreyi önde kapatabileceklerini düşünüyorum.';
+  const name=tipsterSpotlight(m,markets,v,used,'creation');
+  return (name?'Bu hafta '+name+' üzerinden pozisyon üretebilirler. ':'İlk dakikalarda uyumu yakalamak önemli. ')+'Ben '+team(v)+' kadrosunun maça iyi başlayıp devreyi önde kapatacağını düşünüyorum.';
  }
  if(k==='period'){
   const halves=past.filter(p=>p.half_red_score!=null&&p.half_white_score!=null);
@@ -3311,8 +3323,8 @@ function tipsterExplain(x,m,past,markets){
   return (halves.length?'Devre skorlarını bildiğimiz '+halves.length+' maçın '+hits+' tanesi bu şekilde sonuçlanmış.':'Bu konuda elimizde pek fazla veri yok.')+' '+(v==='first'?'Bence goller daha çok ilk yarıda gelir.':v==='second'?'Maç ilerledikçe oyun açılır, ikinci yarıda daha çok gol bekliyorum.':'İki devrede de aynı sayıda gol çıkabilir ama kolay tahmin değil.');
  }
  if(k==='first'||k==='last'){
-  const names=tipsterCurrentAttack(m,markets,v);
-  return (names?'Bu hafta '+team(v)+' tarafında '+names+' var. ':'İlk ve son gol işi biraz şansa da bakıyor. ')+'Ben '+(k==='first'?'açılış golünü':'son sözü')+' bu kadrodan bekliyorum. Tabii tek bir pozisyon her şeyi değiştirebilir.';
+  const name=tipsterSpotlight(m,markets,v,used,k==='first'?'creation':'attack');
+  return (name?'Bu hafta '+name+' da '+team(v)+' tarafında; bir pozisyon yaratmaları yeter. ':'Golün zamanlaması biraz şansa da bakıyor. ')+'Ben '+(k==='first'?'açılış golünü':'son sözü')+' '+team(v)+' kadrosundan bekliyorum.';
  }
  if(k==='rm'||k==='wm'){
   const lo=Number(v),hi=Number(v2),diff=scores.map(s=>Math.abs(s[0]-s[1]));
@@ -3330,10 +3342,12 @@ function renderTipsterWriters(matches){
  const date=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',timeZone:'Europe/Istanbul'}).format(new Date(m.match_date));
  const past=leagueMatches.filter(x=>x.status==='completed'&&x.red_score!=null&&x.white_score!=null&&Date.parse(x.match_date)<Date.parse(m.match_date));
  const average=past.length?(past.reduce((n,x)=>n+Number(x.red_score)+Number(x.white_score),0)/past.length).toLocaleString('tr-TR',{maximumFractionDigits:1}):null;
- const cards=tipsterPicks(m,s.markets).map((writer,i)=>{
+ const proposals=tipsterPicks(m,s.markets);
+ const usedNames=new Set(proposals.flatMap(w=>w.legs.filter(x=>/^(g1|g2|a1|a2|ga):/.test(x.key)).map(x=>x.label.split(' · ')[0].trim().toLocaleLowerCase('tr-TR'))));
+ const cards=proposals.map((writer,i)=>{
   const {name,style,role,legs}=writer;
   const note=role==='banko'?'Bu hafta fazla macera aramıyorum. Daha olası gördüğüm seçimlerle gidiyorum. Tabii futbolda garanti yok.':role==='surprise'?'Biraz ters köşe yapalım! Bu hafta zor ihtimalleri de masaya koydum. Tutması kolay değil ama bakalım.':'Ne çok temkinli ne de fazla uçuk. Takım ve oyuncu tahminlerini karıştırıp orta yolu bulmaya çalıştım.';
-  return '<article class="szf-tipster-card" data-tipster-role="'+attrs(role)+'"><div class="szf-tipster-head"><span class="szf-tipster-avatar" aria-hidden="true">'+esc(name.split(' ').map(n=>n[0]).slice(0,2).join(''))+'</span><div><small>'+esc(style)+'</small><h4>'+esc(name)+'</h4></div><span class="szf-tipster-num">0'+(i+1)+'</span></div><p class="szf-tipster-note">'+esc(note)+'</p><div class="szf-tipster-picks">'+(legs.length?legs.map((x,j)=>'<div class="szf-tipster-leg"><div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">'+esc(couponLegLabel(x.key,x.label,x.category))+'</span><b class="szf-history-pick-odd">'+oddsFmt(x.odds)+'</b></div><p class="szf-tipster-reason">'+esc(tipsterExplain(x,m,past,s.markets))+'</p></div>').join(''):'<p class="soft">Uygun seçim henüz yok.</p>')+'</div><div class="szf-tipster-foot"><small>'+legs.length+' seçim · Toplam oran aktarırken doğrulanır</small><button class="btn small lime" type="button" data-tipster-match="'+attrs(m.id)+'" data-tipster-index="'+i+'" '+(!legs.length||s.tipsterBusy?'disabled':'')+'>'+(s.tipsterBusy?'Kontrol ediliyor…':'Kupona aktar')+'</button></div></article>';
+  return '<article class="szf-tipster-card" data-tipster-role="'+attrs(role)+'"><div class="szf-tipster-head"><span class="szf-tipster-avatar" aria-hidden="true">'+esc(name.split(' ').map(n=>n[0]).slice(0,2).join(''))+'</span><div><small>'+esc(style)+'</small><h4>'+esc(name)+'</h4></div><span class="szf-tipster-num">0'+(i+1)+'</span></div><p class="szf-tipster-note">'+esc(note)+'</p><div class="szf-tipster-picks">'+(legs.length?legs.map((x,j)=>'<div class="szf-tipster-leg"><div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">'+esc(couponLegLabel(x.key,x.label,x.category))+'</span><b class="szf-history-pick-odd">'+oddsFmt(x.odds)+'</b></div><p class="szf-tipster-reason">'+esc(tipsterExplain(x,m,past,s.markets,usedNames))+'</p></div>').join(''):'<p class="soft">Uygun seçim henüz yok.</p>')+'</div><div class="szf-tipster-foot"><small>'+legs.length+' seçim · Toplam oran aktarırken doğrulanır</small><button class="btn small lime" type="button" data-tipster-match="'+attrs(m.id)+'" data-tipster-index="'+i+'" '+(!legs.length||s.tipsterBusy?'disabled':'')+'>'+(s.tipsterBusy?'Kontrol ediliyor…':'Kupona aktar')+'</button></div></article>';
  }).join('');
  return intro+'<p class="soft">'+esc(date)+' · '+esc(matchTitleInfo(m.title).title||m.title||'Haftalık maç')+'</p><div class="szf-tipster-grid">'+cards+'</div>';
 }

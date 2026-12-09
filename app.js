@@ -3248,6 +3248,17 @@ function tipsterPicks(m,markets){
   return {name,style,role,k1,legs};
  });
 }
+// Kırmızı/Beyaz are temporary weekly assignments, not persistent teams.
+function tipsterCurrentAttack(m,markets,side){
+ const teams=new Map();
+ for(const p of weeklyPlayers)if(String(p.match_id)===String(m.id))teams.set('p:'+p.player_id,p.team_color);
+ for(const g of extras.guests)if(String(g.match_id)===String(m.id)){
+  teams.set('g:'+g.id,g.team_color);
+  const linked=linkedPlayerId(g);if(linked&&!teams.has('p:'+linked))teams.set('p:'+linked,g.team_color);
+ }
+ const keepers=new Set(markets.filter(x=>x.category==='Kaleci').map(x=>x.key.slice(x.key.indexOf(':')+1)));
+ return markets.filter(x=>x.key.startsWith('g1:')&&teams.get(x.key.slice(3))===side&&!keepers.has(x.key.slice(3))&&Number.isFinite(Number(x.odds))).sort((a,b)=>Number(a.odds)-Number(b.odds)).slice(0,2).map(x=>x.label.split(' · ')[0]).join(' ve ');
+}
 function tipsterExplain(x,m,past,markets){
  const [k,v,v2]=x.key.split(':');
  const fmt=n=>Number(n).toLocaleString('tr-TR',{maximumFractionDigits:1});
@@ -3261,11 +3272,13 @@ function tipsterExplain(x,m,past,markets){
  if(['ro','ru','wo','wu'].includes(k)){
   const side=k[0]==='r'?'red':'white',over=k[1]==='o',n=Number(v)+.5,values=scores.flat();
   const avg=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
-  return (avg===null?'Kadrolara bakınca benim beklentim şu: ':'Bizim ligde bir takım ortalama '+fmt(avg)+' gol atıyor. ')+(over?team(side)+' takımından '+Math.ceil(n)+' gol beklemek bana hiç uzak gelmiyor.':team(side)+' takımının bu kez '+Math.floor(n)+' golü geçemeyeceğini düşünüyorum. Her hafta aynı hücum performansını beklememek lazım.');
+  const names=tipsterCurrentAttack(m,markets,side);
+  return (avg===null?'': 'Bizim ligde bir takım ortalama '+fmt(avg)+' gol atıyor. ')+(over?(names?'Bu haftaki '+team(side)+' kadrosunda '+names+' var. ':'Bu haftaki '+team(side)+' kadrosuna bakıyorum. ')+Math.ceil(n)+' golü bulabileceklerini düşünüyorum.':(names?names+' bu hafta '+team(side)+' tarafta ama ':'Bu haftaki '+team(side)+' kadrosundan ')+Math.floor(n)+' golün üstünü beklemiyorum. Rakibin de ne kadar izin vereceği önemli.');
  }
  if(k==='red'||k==='white'){
   const other=markets.find(a=>a.key===(k==='red'?'white':'red'));
-  return (other&&Math.abs(Number(other.odds)-Number(x.odds))<.20?'Ortada bir maç var, iki takım da kazanabilir. Bunu kabul edelim. ':'Oranlara bakınca kadrolar arasında bir fark var. ')+'Ben bu hafta '+team(k)+' takımını bir adım önde görüyorum. '+(other&&Math.abs(Number(other.odds)-Number(x.odds))<.20?'Maçın kaderini ufak hatalar belirler.':'Sahada nasıl bir oyun çıkacak, onu da göreceğiz.');
+  const names=tipsterCurrentAttack(m,markets,k);
+  return (other&&Math.abs(Number(other.odds)-Number(x.odds))<.20?'İki kadro da birbirine yakın. ':'Bu haftaki kadrolar arasında biraz fark var. ')+(names?'Ben '+names+' bulunan '+team(k)+' kadrosuna biraz daha yakınım. ':'Ben bu haftaki '+team(k)+' kadrosunu tercih ediyorum. ')+'Bakalım sahada uyumu kim daha çabuk yakalayacak.';
  }
  if(/^(g1|g2|a1|a2|ga)$/.test(k)){
   const actor=x.key.slice(x.key.indexOf(':')+1),id=actor.slice(2),name=x.label.split(' · ')[0];
@@ -3287,8 +3300,10 @@ function tipsterExplain(x,m,past,markets){
  }
  if(k==='half'){
   const halves=past.filter(p=>p.half_red_score!=null&&p.half_white_score!=null);
-  const hits=halves.filter(p=>v==='red'?p.half_red_score>p.half_white_score:v==='white'?p.half_white_score>p.half_red_score:p.half_red_score===p.half_white_score).length;
-  return (halves.length?'İlk yarısını bildiğimiz '+halves.length+' maç var, bunların '+hits+' tanesi böyle bitmiş.':'Devrelerle ilgili elimizde çok veri yok.')+' Ben '+(v==='draw'?'ilk yarıda iki takımın birbirine üstünlük kuramayacağını':team(v)+' takımının devreyi önde kapatacağını')+' düşünüyorum.';
+  const draws=halves.filter(p=>p.half_red_score===p.half_white_score).length;
+  if(v==='draw')return (halves.length?'Devre skorunu bildiğimiz '+halves.length+' maçın '+draws+' tanesi eşitlikle bitmiş. ':'')+'Bu haftaki kadrolar ilk yarıda birbirini tartabilir. Ben devrede beraberlik bekliyorum.';
+  const names=tipsterCurrentAttack(m,markets,v);
+  return (names?'Bu hafta '+team(v)+' kadrosunda '+names+' var. ':'Bu haftaki '+team(v)+' kadrosuna bakınca ' )+'Maça iyi başlayıp devreyi önde kapatabileceklerini düşünüyorum.';
  }
  if(k==='period'){
   const halves=past.filter(p=>p.half_red_score!=null&&p.half_white_score!=null);
@@ -3296,12 +3311,12 @@ function tipsterExplain(x,m,past,markets){
   return (halves.length?'Devre skorlarını bildiğimiz '+halves.length+' maçın '+hits+' tanesi bu şekilde sonuçlanmış.':'Bu konuda elimizde pek fazla veri yok.')+' '+(v==='first'?'Bence goller daha çok ilk yarıda gelir.':v==='second'?'Maç ilerledikçe oyun açılır, ikinci yarıda daha çok gol bekliyorum.':'İki devrede de aynı sayıda gol çıkabilir ama kolay tahmin değil.');
  }
  if(k==='first'||k==='last'){
-  const field=k==='first'?'first_goal_team':'last_goal_team',known=past.filter(p=>['red','white'].includes(p[field]));
-  return (known.length?'Bunu bildiğimiz '+known.length+' maçın '+known.filter(p=>p[field]===v).length+' tanesinde '+team(v)+' bu golü atmış.':'İlk ve son gol işi biraz şansa da bakıyor.')+' Ben '+(k==='first'?'açılış golünü':'son sözü')+' '+team(v)+' takımından bekliyorum.';
+  const names=tipsterCurrentAttack(m,markets,v);
+  return (names?'Bu hafta '+team(v)+' tarafında '+names+' var. ':'İlk ve son gol işi biraz şansa da bakıyor. ')+'Ben '+(k==='first'?'açılış golünü':'son sözü')+' bu kadrodan bekliyorum. Tabii tek bir pozisyon her şeyi değiştirebilir.';
  }
  if(k==='rm'||k==='wm'){
   const lo=Number(v),hi=Number(v2),diff=scores.map(s=>Math.abs(s[0]-s[1]));
-  return (diff.length?'Son '+diff.length+' maçın '+diff.filter(d=>d>=lo&&d<=hi).length+' tanesinde bu gol farkını gördük.':'Gol farkıyla ilgili elimizde çok maç yok.')+' Bu kez '+team(k==='rm'?'red':'white')+' takımından böyle bir galibiyet bekliyorum. Tutarsa güzel olur ama kolay seçim değil.';
+  return (diff.length?'Son '+diff.length+' maçın '+diff.filter(d=>d>=lo&&d<=hi).length+' tanesinde bu gol farkını gördük.':'Gol farkıyla ilgili elimizde çok maç yok.')+' Bu hafta '+team(k==='rm'?'red':'white')+' kadrosunun böyle bir fark yaratabileceğini düşünüyorum. Tutması kolay değil.';
  }
  return 'Benim bu maç için bir diğer beklentim de bu. Tabii sahada her şey değişebilir.';
 }

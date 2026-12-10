@@ -3407,7 +3407,7 @@ function renderLeague(){
    <label>Kullanılacak puan <input aria-label="Kullanılacak puan" type="number" class="text-input" min="50" step="0.1" data-coupon-amount="${id}" value="${attrs(s.stake)}"></label>
    <button class="btn small ghost" data-coupon-all="${id}">Tüm puanlar</button>
    <div class="coupon-total"><span>Toplam oran <b>${displayedOdds!==null?oddsFmt(displayedOdds):'—'}</b></span><span>Olası puan kazancı <b data-coupon-total="${id}">${displayedOdds!==null?pointsFmt(Math.round(Number(s.stake)*10*displayedOdds))+' puan':'—'}</b></span></div>${selection.length&&!s.quote&&!s.error?'<p class="soft" role="status">Kupon kontrol ediliyor…</p>':''}
-   <button type="button" class="btn small lime" data-coupon-place="${id}" ${s.quote&&!couponBusy?'':'disabled'}>Kuponu kaydet</button><p class="soft szf-coupon-lock-note">Kaydedilen kuponlar değiştirilemez. Yalnızca kadro veya takım değişirse maç başlamadan silinebilir.</p>
+   <button type="button" class="btn small lime" data-coupon-place="${id}" ${s.quote&&!couponBusy?'':'disabled'}>Kuponu kaydet</button><p class="soft szf-coupon-lock-note">Kaydedilen kuponlar değiştirilemez. İlk 60 saniyede veya kadro/takım değişirse maç başlamadan iptal edilebilir.</p>
   </div>`}
   ${s.error?`<p class="coupon-error" role="alert">${esc(s.error)}</p>`:''}</div>`;
  }).join(''):'';
@@ -3434,9 +3434,12 @@ function renderLeague(){
  const labels=x.labels||[];
  const returned=x.payout!=null?Number(x.payout):null;
  const pending=x.status==='pending';
- const canCancel=pending&&cancelableCoupons.has(String(x.id))&&m?.status==='open'&&new Date(m.match_date).getTime()>Date.now();
+ const rosterCancel=Number(couponRosterVersions.get(String(x.match_id))||0)>Number(x.roster_revision||0);
+ const cancelUntil=Math.min(new Date(x.placed_at).getTime()+60000,new Date(m?.match_date).getTime());
+ const remaining=Math.max(0,Math.ceil((cancelUntil-Date.now())/1000));
+ const canCancel=pending&&cancelableCoupons.has(String(x.id))&&m?.status==='open'&&new Date(m.match_date).getTime()>Date.now()&&(rosterCancel||remaining>0);
  const amount=pending?Math.round(Number(x.stake)*Number(x.odds)):returned;
- return `<article class="szf-history-card" data-history-status="${attrs(x.status)}"><div class="szf-history-head"><small>${labels.length>1?'Kombine':'Tekli'} · ${labels.length} seçim</small><strong class="szf-history-status">${statusIcon} ${status}</strong></div><div class="szf-history-picks">${labels.map((l,i)=>{const legOdd=labels.length===1?x.odds:x.subset_odds?.[String(1<<i)];return `<div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">${esc(couponLegLabel(x.selections?.[i],l))}</span><b class="szf-history-pick-odd">${legOdd!=null&&Number.isFinite(Number(legOdd))?oddsFmt(legOdd):'—'}</b></div>`;}).join('')}</div><div class="szf-history-metrics"><div><small>Kullanılan puan</small><b>${pointsFmt(x.stake)}</b></div><div><small>Toplam oran</small><b>${oddsFmt(x.odds)}</b></div><div><small>${pending?'Olası kazanç':x.status==='void'?'İade edilen':'Kazanılan puan'}</small><b class="szf-history-return">${amount===null?'—':pointsFmt(amount)}</b></div></div>${canCancel?`<div class="szf-history-cancel"><p>Kadro veya takımlar değişti. Kuponunu koruyabilir ya da kullandığın puanı geri alabilirsin.</p><button type="button" class="btn small ghost" data-coupon-cancel="${attrs(x.id)}" ${couponCancelBusy?'disabled':''}>Kuponu sil · ${pointsFmt(x.stake)} puanı geri al</button></div>`:''}</article>`;
+ return `<article class="szf-history-card" data-history-status="${attrs(x.status)}"><div class="szf-history-head"><small>${labels.length>1?'Kombine':'Tekli'} · ${labels.length} seçim</small><strong class="szf-history-status">${statusIcon} ${status}</strong></div><div class="szf-history-picks">${labels.map((l,i)=>{const legOdd=labels.length===1?x.odds:x.subset_odds?.[String(1<<i)];return `<div class="szf-history-pick-row"><span class="szf-history-dot"></span><span class="szf-history-pick-label">${esc(couponLegLabel(x.selections?.[i],l))}</span><b class="szf-history-pick-odd">${legOdd!=null&&Number.isFinite(Number(legOdd))?oddsFmt(legOdd):'—'}</b></div>`;}).join('')}</div><div class="szf-history-metrics"><div><small>Kullanılan puan</small><b>${pointsFmt(x.stake)}</b></div><div><small>Toplam oran</small><b>${oddsFmt(x.odds)}</b></div><div><small>${pending?'Olası kazanç':x.status==='void'?'İade edilen':'Kazanılan puan'}</small><b class="szf-history-return">${amount===null?'—':pointsFmt(amount)}</b></div></div>${canCancel?`<div class="szf-history-cancel" ${rosterCancel?'':`data-coupon-cancel-until="${cancelUntil}"`}><p>${rosterCancel?'Kadro veya takımlar değişti. Kuponunu iptal edebilir ve puanını geri alabilirsin.':`İptal hakkın: <strong data-coupon-cancel-countdown>${String(Math.floor(remaining/60)).padStart(2,'0')}:${String(remaining%60).padStart(2,'0')}</strong>`}</p><button type="button" class="btn small ghost" data-coupon-cancel="${attrs(x.id)}" ${couponCancelBusy?'disabled':''}>Kuponu iptal et · ${pointsFmt(x.stake)} puanı geri al</button></div>`:''}</article>`;
  }).join('')}</section>`;
  }).join(''):'<p class="empty">Bu sekmede kupon yok.</p>'}</div>`:`<h3>🏆 Puan sıralaması</h3>${rows||'<p class="empty">Henüz sıralama yok.</p>'}`}</section>`;
 }
@@ -3510,20 +3513,28 @@ async function refreshCouponCancellationRights(){
  }
  return changed;
 }
+function updateCouponCancelCountdowns(){
+ for(const el of document.querySelectorAll('[data-coupon-cancel-until]')){
+  const seconds=Math.max(0,Math.ceil((Number(el.dataset.couponCancelUntil)-Date.now())/1000));
+  if(!seconds){el.remove();continue;}
+  const label=el.querySelector('[data-coupon-cancel-countdown]');
+  if(label)label.textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+ }
+}
 async function cancelSavedCoupon(id){
  if(couponCancelBusy||!cancelableCoupons.has(String(id)))return;
- if(!confirm('Kadro değişikliği nedeniyle kuponu silmek istediğine emin misin? Kullanılan puanın tamamı geri verilecek.'))return;
+ if(!confirm('Kuponu iptal etmek istediğine emin misin? Kullanılan puanın tamamı geri verilecek.'))return;
  couponCancelBusy=true;render();
  const {error}=await db.rpc('szf_coupon_cancel_v383',{coupon_id:id});
  couponCancelBusy=false;
  if(error){toast(formatError(error),true);await refreshCouponCancellationRights();render();return;}
- await loadLeagueData();render();toast('Kupon silindi, kullanılan puan iade edildi.');
+ await loadLeagueData();render();toast('Kupon iptal edildi, kullanılan puan iade edildi.');
 }
 async function placeCoupon(id){
  const s=couponState(id),stake=Math.round(Number(s.stake)*10),quote=s.quote;
  if(couponBusy||!quote)return;
  if(!Number.isSafeInteger(stake)||stake<500||stake>Number(leagueWallet?.balance||0))return toast('En az 50 puan gir ve bakiyeni aşma.',true);
- if(!confirm('Kuponu kaydetmek istediğine emin misin? Kaydettikten sonra seçimleri, oranı ve kullanılan puanı değiştiremezsin. Sadece kadro veya takım değişirse maç başlamadan kuponu silebilirsin.'))return;
+ if(!confirm('Kuponu kaydetmek istediğine emin misin? Kaydettikten sonra seçimleri, oranı ve kullanılan puanı değiştiremezsin. İlk 60 saniyede veya kadro/takım değişirse maç başlamadan kuponu iptal edebilirsin.'))return;
  couponBusy=true;render();
  let error;
  try{({error}=await db.rpc('szf_coupon_place_v359',{m:id,keys:quote.keys,amount:stake,quoted_odds:quote.odds}));}catch(e){error=e;}
@@ -3531,7 +3542,7 @@ async function placeCoupon(id){
  if(error){s.error=formatError(error);if(s.error.includes('Oran değişti')){s.quote=null;await loadCouponMarkets(id);}else render();return;}
  s.selected=[];s.quote=null;s.accepted=null;s.scoreRed='';s.scoreWhite='';s.error='';s.version++;
  leaguePageTab='coupons';leagueHistoryTab='pending';
- await loadLeagueData();render();toast('Kupon kaydedildi.');
+ await loadLeagueData();render();toast('Kupon kaydedildi. İlk 60 saniyede iptal edebilirsin.');
 }
 
 function render(){
@@ -4194,7 +4205,7 @@ async function loadLeagueData(){
  const goalkeeperRequest=db.from('szf_match_goalkeepers').select('match_id,team_color,player_id');
  const betRequest=db.from('szf_bets').select('match_id,pick,stake,odds,paid_out,placed_at').eq('user_id',user.id);
  const winnersRequest=db.from('szf_recent_winning_coupons_v417').select('display_name,match_date,expires_at,labels,stake,odds,payout').order('payout',{ascending:false});
- const couponRequest=db.from('szf_coupons_v359').select('id,match_id,selections,labels,stake,odds,subset_odds,payout,status,placed_at').order('placed_at',{ascending:false});
+ const couponRequest=db.from('szf_coupons_v359').select('id,match_id,selections,labels,stake,odds,subset_odds,payout,status,placed_at,roster_revision').order('placed_at',{ascending:false});
  // Fetch each appearance together with its own saved rating.
  // This prevents a later name-based default from overriding an earlier game's score.
  const extrasRequest=Promise.all([
@@ -4413,6 +4424,7 @@ function onRatingDeltaClick(event){
  updateMatchDeltaUI(form);
 }
 async function initialize(){
+ setInterval(updateCouponCancelCountdowns,1000);
  // v184: native radio selections update through the change event in bindContent().
  setInterval(async()=>{if(user&&view==='league'&&!couponBusy&&!couponCancelBusy){try{const changed=await refreshCouponCancellationRights();if(changed&&view==='league'){prefetchOpenCouponMarkets();render();}}catch(e){console.warn(e);}}},30000);
 setInterval(async()=>{if(user&&view==='home'&&!document.querySelector('.szf-home-mvp input:checked')){try{await loadLeagueData();render()}catch(e){console.warn(e)}}},60000);

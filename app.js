@@ -1855,6 +1855,27 @@ function szfStatisticsRecords(){
  add('🌟 En çok Maçın Adamı','kez',mvps,2);
  add('🔥 En uzun galibiyet serisi','maç',winStreaks);
  add('💀 En uzun mağlubiyet serisi','maç',lossStreaks);
+ const appearances=[],goalStreaks=[],assistStreaks=[];
+ for(const c of cards){
+  const playedIds=new Set(playerMatchEntries(c.id).map(e=>String(e.match_id)));
+  const played=matches.filter(m=>playedIds.has(String(m.id)));
+  if(played.length)appearances.push({name:c.display_name,value:played.length,dates:played.map(m=>m.match_date)});
+  for(const [tally,streaks] of [[goals.get(String(c.id)),goalStreaks],[assists.get(String(c.id)),assistStreaks]]){
+   let dates=[];
+   for(const m of played){
+    if((tally.get(String(m.id))||0)>0){
+     dates.push(m.match_date);
+     streaks.push({name:c.display_name,value:dates.length,dates:[...dates]});
+    }else dates=[];
+   }
+  }
+ }
+ add('⚽ En uzun gol atma serisi','maç',goalStreaks,2);
+ add('🎯 En uzun asist yapma serisi','maç',assistStreaks,2);
+ add('🏟️ Sahanın Müdavimi','maç',appearances);
+ const attendanceRecord=records.find(r=>r.title==='🏟️ Sahanın Müdavimi');
+ if(attendanceRecord)attendanceRecord.description='En fazla tamamlanmış maçta forma giyen oyuncu.';
+
  const roster=new Map();
  for(const c of cards)for(const e of playerMatchEntries(c.id)){
   const m=matchById.get(String(e.match_id));

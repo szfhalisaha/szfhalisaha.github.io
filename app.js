@@ -1831,8 +1831,6 @@ function szfStatisticsRecords(){
    if(lossDates.length)lossStreaks.push({name:c.display_name,value:lossDates.length,dates:[...lossDates]});
   }
  }
- const winRates=cards.map(c=>({name:c.display_name,...playerWinStats(c.id)})).filter(x=>x.played>=3).map(x=>({name:x.name,value:x.pct,dates:playerMatchEntries(cards.find(c=>c.display_name===x.name)?.id).map(e=>matchById.get(String(e.match_id))?.match_date).filter(Boolean)}));
- add('🎖️ En yüksek galibiyet yüzdesi','%',winRates);
  const mvps=[];
  for(const c of cards){
   const dates=[];
@@ -1907,7 +1905,7 @@ function szfStatisticsRecords(){
   records.push({title:'💔 En başarısız ikili',value:min,unit:'%',holders});
  }
  for(const record of records.filter(r=>['🤝 En başarılı ikili','💔 En başarısız ikili'].includes(r.title)))for(const holder of record.holders){holder.outcomes=eligible.find(p=>p.name===holder.name)?.outcomes||[];}
- for(const record of records.filter(r=>['🎖️ En yüksek galibiyet yüzdesi','🔥 En uzun galibiyet serisi','💀 En uzun mağlubiyet serisi'].includes(r.title)))for(const holder of record.holders){const c=cards.find(c=>c.display_name===holder.name);if(!c)continue;const results=playerStreakData(c.id).results;holder.outcomes=results.filter(res=>holder.dates.includes(matchDateText(res.date))&&['G','M','B'].includes(res.outcome)&&(record.title!=='🔥 En uzun galibiyet serisi'||res.outcome==='G')&&(record.title!=='💀 En uzun mağlubiyet serisi'||res.outcome==='M')).map(res=>({date:matchDateText(res.date),result:res.outcome}));}
+ for(const record of records.filter(r=>['🔥 En uzun galibiyet serisi','💀 En uzun mağlubiyet serisi'].includes(r.title)))for(const holder of record.holders){const c=cards.find(c=>c.display_name===holder.name);if(!c)continue;const results=playerStreakData(c.id).results;holder.outcomes=results.filter(res=>holder.dates.includes(matchDateText(res.date))&&['G','M','B'].includes(res.outcome)&&(record.title!=='🔥 En uzun galibiyet serisi'||res.outcome==='G')&&(record.title!=='💀 En uzun mağlubiyet serisi'||res.outcome==='M')).map(res=>({date:matchDateText(res.date),result:res.outcome}));}
  const eventPlayer=e=>String(e.player_id||linkedPlayerId(extras.guests.find(g=>String(g.id)===String(e.guest_id))||{})||'');
  const goalEvents=new Map(extras.events.filter(e=>e.kind==='goal').map(e=>[String(e.id),e]));
  const countedGoals=new Set();

@@ -997,6 +997,9 @@ function szfSavedEdition(id,edition){return szfSavedNews.find(n=>String(n.match_
 function szfNewsHeadlineIcon(h){
  const t=String(h).toLocaleUpperCase('tr-TR');
  if(/BEYAZ\s+FIRTINA/.test(t))return '❄️';
+ if(/HAVA DURUMU/.test(t))return '🌤️';
+ if(/TAHMİN KÖŞESİ/.test(t))return '🔮';
+ if(/KADROLAR/.test(t))return '👕';
  if(/DİKKAT ÇEK|KİLİT OYUNCU/.test(t))return '⭐';
  if(/MAÇIN HİK/.test(t))return '📰';
  if(/ŞEREF TRİBÜN|MAÇIN ADAMI|ORTAK MVP/.test(t))return '🏆';
@@ -1049,10 +1052,11 @@ function szfSavedNewsSection(s){
    return '<section class="szf-news-third">'+szfNewsTitle(heading,szfNewsMainHeading(heading))+'<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0">'+cards+'</div><p style="white-space:pre-wrap">'+esc(body)+'</p></section>';
   }
  }
+ if(heading.trim()&&szfNewsMainHeading(heading))return '<section class="szf-news-third">'+szfNewsTitle(heading,true)+(body.trim()?'<p style="white-space:pre-wrap">'+esc(body)+'</p>':'')+'</section>';
  if(body.trim()&&heading.length<=100&&heading===heading.toLocaleUpperCase('tr-TR'))return '<section class="szf-news-third">'+szfNewsTitle(heading,szfNewsMainHeading(heading))+'<p style="white-space:pre-wrap">'+esc(body)+'</p></section>';
  return '<section class="szf-news-third"><p style="white-space:pre-wrap">'+esc(s)+'</p></section>';
 }
-function szfNewsMainHeading(h){return /^(MAÇIN HİK[ÂA]YESİ|MAÇIN ADAMI|ORTAK MVP|KÖŞE YAZARLARI|HAKEM GÖZÜYLE|TARTIŞMALI POZİSYONLAR|ŞEREF TRİBÜNÜ|KİLİT OYUNCULAR|KAZANMA OLASILIĞI|RAKAMLARIN DİLİ|KULİS|MAÇ SONU RÖPORTAJLARI|SON DAKİKA|DİKKAT ÇEK[İE]Cİ PERFORMANSLAR)(?:\s*[·:–-]|$)/u.test(String(h).trim().toLocaleUpperCase('tr-TR'));}
+function szfNewsMainHeading(h){return /^(MAÇIN HİK[ÂA]YESİ|MAÇIN ADAMI|ORTAK MVP|KÖŞE YAZARLARI|HAKEM GÖZÜYLE|TARTIŞMALI POZİSYONLAR|ŞEREF TRİBÜNÜ|KİLİT OYUNCULAR|MAÇIN KİLİT OYUNCULARI|KADROLAR|MAÇ GÜNÜ HAVA DURUMU|TAHMİN KÖŞESİ|HAFTANIN RÖPORTAJI|KAZANMA OLASILIĞI|RAKAMLARIN DİLİ|KULİS|MAÇ SONU RÖPORTAJLARI|SON DAKİKA|DİKKAT ÇEK[İE]Cİ PERFORMANSLAR)(?:\s*[·:–-]|$)/u.test(String(h).trim().toLocaleUpperCase('tr-TR'));}
 function szfSavedNewsBody(body){
  const chunks=String(body).split(/\n\s*\n/).filter(x=>x.trim());
  let output='',performance=false;

@@ -1028,6 +1028,18 @@ function szfSavedNewsSection(s){
   return '<section class="szf-news-third szf-news-saved-writer"><h3 class="szf-news-writer-name">'+esc(writerName)+'</h3><p class="szf-news-writer-comment" style="white-space:pre-wrap">'+(hasSubtitle?'<strong class="szf-news-writer-subtitle">'+esc(tail)+'</strong>\n':'')+esc(comment)+'</p></section>';
  }
 
+ if(heading.trim().toLocaleUpperCase('tr-TR')==='KADROLAR'){
+  const teams=lines.filter(line=>line.trim()).map(line=>line.trim().match(/^(KIRMIZILAR|BEYAZLAR)\s*:\s*(.+)$/u)).filter(Boolean);
+  if(teams.length===2&&new Set(teams.map(t=>t[1])).size===2){
+   const cards=teams.sort((a,b)=>Number(a[1]==='BEYAZLAR')-Number(b[1]==='BEYAZLAR')).map(t=>{
+    const red=t[1]==='KIRMIZILAR',players=t[2].replace(/\.\s*$/u,'').split(',').map(x=>x.trim()).filter(Boolean);
+    const rows=players.map((name,i)=>'<li class="szf-news-roster-player"><span class="szf-news-roster-num">'+String(i+1).padStart(2,'0')+'</span><span>'+esc(name)+'</span></li>').join('');
+    return '<div class="szf-news-roster-team '+(red?'szf-news-roster-red':'szf-news-roster-white')+'"><div class="szf-news-roster-head"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M10 4 4 7 1 14 7 17 9 14 9 28 23 28 23 14 25 17 31 14 28 7 22 4 19 7 13 7Z" fill="'+(red?'#fff4ed':'#fff')+'" stroke="'+(red?'#f4b8b8':'#a7a299')+'" stroke-width="1.2"/></svg><strong>'+esc(t[1])+'</strong><small>'+players.length+' oyuncu</small></div><ol class="szf-news-roster-list">'+rows+'</ol></div>';
+   }).join('');
+   return '<section class="szf-news-third">'+szfNewsTitle(heading,true)+'<div class="szf-news-roster-grid">'+cards+'</div></section>';
+  }
+ }
+
  if(heading.trim().toLocaleUpperCase('tr-TR')==='RAKAMLARIN DİLİ'){
   const rows=lines.map(line=>line.trim().match(/^([^:]+):\s*(%?\d+(?:[.,]\d+)?(?:\/\d+)?%?)\s*(?:\(([^)]+)\))?$/u)).filter(Boolean);
   if(rows.length>=2&&rows.length===lines.filter(line=>line.trim()).length){

@@ -1041,6 +1041,18 @@ function szfSavedNewsSection(s){
   }
  }
 
+ if(heading.trim().toLocaleUpperCase('tr-TR')==='TAHMİN KÖŞESİ'){
+  const cards=[];let valid=true;
+  for(let i=0;i<lines.length;i+=2){
+   const match=lines[i]?.match(/^(BANKO|DENGELİ|SÜRPRİZ)\s*—\s*(.+?)\s*\|\s*(\d+[,.]\d{2})$/u);
+   if(!match||!lines[i+1]){valid=false;break;}
+   const [_,role,label,odds]=match;
+   const color=role==='BANKO'?'#38774b':role==='DENGELİ'?'#8c641a':'#a31520';
+   cards.push('<div style="border-bottom:1px solid #d8ccba;padding:12px 0;break-inside:avoid"><div style="font:800 12px/1.3 Arial,sans-serif;color:'+color+';margin-bottom:7px">● '+esc(role)+'</div><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><strong style="font:800 16px/1.3 Arial,sans-serif">'+esc(label)+'</strong><strong style="font:900 26px/1 Arial,sans-serif;color:#24221e;flex:none">'+esc(odds)+'</strong></div><p style="margin:7px 0 0">'+esc(lines[i+1])+'</p></div>');
+  }
+  if(valid&&cards.length)return '<section class="szf-news-third">'+szfNewsTitle(heading,true)+cards.join('')+'</section>';
+ }
+
  if(heading.trim()==='MAÇ GÜNÜ HAVA DURUMU' && lines.length>=6){
   const cells=lines.slice(2,6).map(line=>{const pos=line.indexOf(':');return pos<0?'':'<div style="min-width:0;padding:7px"><div style="font-size:12px;color:#5c605f">'+esc(line.slice(0,pos))+'</div><strong style="font-size:17px">'+esc(line.slice(pos+1).trim())+'</strong></div>';}).join('');
   const parts=lines[1].split(' • ');
@@ -1683,7 +1695,7 @@ function szfPreviewPaper(match){
 let szfPreviewRosterSyncAt=0,szfPreviewRosterSyncBusy=false;
 async function szfSyncPreviewRoster(){
  if(szfPreviewRosterSyncBusy||!db||!user||view!=='home'||document.hidden)return;
- const upcoming=leagueMatches.some(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now()&&new Date(m.match_date).getTime()-Date.now()<=60*3600000);
+ const upcoming=leagueMatches.some(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now()&&(szfSavedEdition(m.id,'pre')||new Date(m.match_date).getTime()-Date.now()<=60*3600000));
  if(!upcoming)return;
  const now=Date.now();
  if(now-szfPreviewRosterSyncAt<15000)return;
@@ -1714,7 +1726,7 @@ function renderHome(){
  const playerCount=currentCards().length;
  const future=leagueMatches.filter(m=>m.status==='open'&&new Date(m.match_date).getTime()>Date.now()).sort((a,b)=>new Date(a.match_date)-new Date(b.match_date));
  const next=future[0];
- const preview=next&&Date.now()>=new Date(next.match_date).getTime()-60*3600000?next:null;
+ const preview=next&&(szfSavedEdition(next.id,'pre')||Date.now()>=new Date(next.match_date).getTime()-60*3600000)?next:null;
  return `<section class="home-landing">${next?homeNextMatchCard(next):`<div class="home-next"><small>SIRADAKİ MAÇ</small><h2>Henüz planlanmış maç yok</h2></div>`}${preview?szfHomePaperPreview(szfPreviewPaper(preview),preview.id,'pre'):''}<div class="szf-ball-plane-strip" role="img" aria-label="Futbol topu ilerlerken yeşil bir uçağa dönüşüyor">
  <svg viewBox="0 0 640 100" class="szf-ball-plane-svg" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
  <defs><linearGradient id="szf-plane-v133" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e3ffd1"/><stop offset="1" stop-color="#9cf456"/></linearGradient></defs>

@@ -1049,7 +1049,7 @@ function szfSavedNewsSection(s,matchId){
     const cards=currentCards(),side=red?'red':'white';
     const entries=[...weeklyPlayers.filter(p=>String(p.match_id)===String(matchId)&&p.team_color===side).map(p=>{const card=cards.find(c=>String(c.id)===String(p.player_id)),profile=publicProfiles.find(c=>String(c.id)===String(p.player_id));return {name:card?.display_name||profile?.display_name,number:profile?.jersey_number??card?.jersey_number};}),...extras.guests.filter(g=>String(g.match_id)===String(matchId)&&g.team_color===side).map(g=>{const card=linkedCard(g);return {name:guestDisplayName(g),number:card?.jersey_number??g.jersey_number};})];
     const rows=players.map(name=>{
-     const key=normalize(name),exact=entries.filter(e=>normalize(e.name)===key);
+     const key=String(matchId)==='fb1321e2-d96c-4f99-8941-d87a2e9404cd'&&normalize(name)==='yusuf'?normalize('Ysf A.'):normalize(name),exact=entries.filter(e=>normalize(e.name)===key);
      const partial=entries.filter(e=>normalize(e.name).startsWith(key+' ')||key.startsWith(normalize(e.name)+' '));
      const candidates=exact.length?exact:partial;
      const number=candidates.length===1?Number(candidates[0].number):NaN;

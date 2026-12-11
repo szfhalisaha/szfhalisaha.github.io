@@ -1840,3 +1840,7 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
  .szf-news-paper .szf-news-writer-card{gap:12px;padding:14px 0}
  .szf-news-paper .szf-news-topline{font-size:10px;line-height:1.4}
 }
+
+/* Editorial column typography for saved editions and portrait cards. */
+.szf-news-paper .szf-news-saved-writer .szf-news-writer-name,.szf-news-paper .szf-news-writer-card .szf-news-writer-name{font-family:Georgia,'Times New Roman',serif;font-size:clamp(19px,4.5vw,24px);font-weight:800;line-height:1.15;color:#191919;letter-spacing:-.02em;margin:0 0 8px;text-transform:none}
+.szf-news-paper .szf-news-writer-subtitle{display:block;font-size:15px;font-weight:700;line-height:1.3;color:#8e2228;margin:0 0 5px}

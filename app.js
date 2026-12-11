@@ -1027,6 +1027,19 @@ function szfSavedNewsSection(s){
   return '<section class="szf-news-third szf-news-saved-writer"><h3 class="szf-news-writer-name">'+esc(writerName)+'</h3><p class="szf-news-writer-comment" style="white-space:pre-wrap">'+(hasSubtitle?'<strong class="szf-news-writer-subtitle">'+esc(tail)+'</strong>\n':'')+esc(comment)+'</p></section>';
  }
 
+ if(heading.trim().toLocaleUpperCase('tr-TR')==='RAKAMLARIN DİLİ'){
+  const rows=lines.map(line=>line.trim().match(/^([^:]+):\s*(%?\d+(?:[.,]\d+)?(?:\/\d+)?%?)\s*(?:\(([^)]+)\))?$/u)).filter(Boolean);
+  if(rows.length>=2&&rows.length===lines.filter(line=>line.trim()).length){
+   const cards=rows.map(row=>{
+    const label=row[1].trim(),value=row[2],note=row[3]||(/galibiyet sayısı/i.test(label)&&value==='0/2'?'İlk galibiyetini arıyor':'');
+    const pct=value.startsWith('%')||value.endsWith('%')?Number(value.replace('%','').replace(',','.')):null;
+    const bar=pct!==null&&Number.isFinite(pct)&&pct>=0&&pct<=100?'<div class="szf-news-stat-meter" role="meter" aria-label="'+esc(label)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>':'';
+    return '<div class="szf-news-stat-card"><div class="szf-news-stat-label">'+esc(label)+'</div><strong class="szf-news-stat-value">'+esc(value)+'</strong>'+(note?'<div class="szf-news-stat-note">'+esc(note)+'</div>':'')+bar+'</div>';
+   }).join('');
+   return '<section class="szf-news-third">'+szfNewsTitle(heading,true)+'<div class="szf-news-stat-grid">'+cards+'</div></section>';
+  }
+ }
+
  if(heading.trim()==='MAÇ GÜNÜ HAVA DURUMU' && lines.length>=6){
   const cells=lines.slice(2,6).map(line=>{const pos=line.indexOf(':');return pos<0?'':'<div style="min-width:0;padding:7px"><div style="font-size:12px;color:#5c605f">'+esc(line.slice(0,pos))+'</div><strong style="font-size:17px">'+esc(line.slice(pos+1).trim())+'</strong></div>';}).join('');
   const parts=lines[1].split(' • ');

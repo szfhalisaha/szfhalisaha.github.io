@@ -1018,7 +1018,7 @@ function szfNewsTitle(h,main=false){
  const tag=main?'h2':'h3';
  return '<'+tag+' class="'+(main?'szf-news-group-title':'szf-news-subheadline')+'"><span class="szf-news-head-icon" aria-hidden="true">'+szfNewsHeadlineIcon(h)+'</span><span>'+esc(h)+'</span></'+tag+'>';
 }
-function szfSavedNewsSection(s){
+function szfSavedNewsSection(s,matchId){
  const lines=String(s).split('\n'),heading=lines.shift()||'';let body=lines.join('\n');
  const writerName=[...szfSportsWriters,...szfRefereeWriters].find(name=>heading.trim()===name||heading.trim().startsWith(name+':'));
  if(writerName){
@@ -1028,12 +1028,34 @@ function szfSavedNewsSection(s){
   return '<section class="szf-news-third szf-news-saved-writer"><h3 class="szf-news-writer-name">'+esc(writerName)+'</h3><p class="szf-news-writer-comment" style="white-space:pre-wrap">'+(hasSubtitle?'<strong class="szf-news-writer-subtitle">'+esc(tail)+'</strong>\n':'')+esc(comment)+'</p></section>';
  }
 
+ if(/^HAFTANIN RÖPORTAJI(?:\s*[·–—-]\s*.*)?$/u.test(heading.trim().toLocaleUpperCase('tr-TR'))){
+  const person=lines[0]?.trim();
+  const dialogue=lines.slice(1).filter(x=>x.trim());
+  if(person&&dialogue.length>=2&&dialogue.every(x=>/^\s*[—–-]\s*/u.test(x))){
+   const turns=dialogue.map((line,i)=>{
+    const question=i%2===0;
+    return '<div class="szf-news-interview-turn '+(question?'szf-news-interview-question':'szf-news-interview-answer')+'"><div class="szf-news-interview-speaker">'+(question?'🎙️ Muhabir':'👤 '+esc(person))+'</div><p>'+esc(line.replace(/^\s*[—–-]\s*/u,''))+'</p></div>';
+   }).join('');
+   return '<section class="szf-news-third">'+szfNewsTitle(heading,true)+'<div class="szf-news-interview">'+turns+'</div></section>';
+  }
+ }
+
  if(heading.trim().toLocaleUpperCase('tr-TR')==='KADROLAR'){
   const teams=lines.filter(line=>line.trim()).map(line=>line.trim().match(/^(KIRMIZILAR|BEYAZLAR)\s*:\s*(.+)$/u)).filter(Boolean);
   if(teams.length===2&&new Set(teams.map(t=>t[1])).size===2){
    const cards=teams.sort((a,b)=>Number(a[1]==='BEYAZLAR')-Number(b[1]==='BEYAZLAR')).map(t=>{
     const red=t[1]==='KIRMIZILAR',players=t[2].replace(/\.\s*$/u,'').split(',').map(x=>x.trim()).filter(Boolean);
-    const rows=players.map((name,i)=>'<li class="szf-news-roster-player"><span class="szf-news-roster-num">'+String(i+1).padStart(2,'0')+'</span><span>'+esc(name)+'</span></li>').join('');
+    const normalize=x=>String(x||'').trim().replace(/[.]/g,'').replace(/\s+/g,' ').toLocaleLowerCase('tr-TR');
+    const cards=currentCards(),side=red?'red':'white';
+    const entries=[...weeklyPlayers.filter(p=>String(p.match_id)===String(matchId)&&p.team_color===side).map(p=>{const card=cards.find(c=>String(c.id)===String(p.player_id)),profile=publicProfiles.find(c=>String(c.id)===String(p.player_id));return {name:card?.display_name||profile?.display_name,number:profile?.jersey_number??card?.jersey_number};}),...extras.guests.filter(g=>String(g.match_id)===String(matchId)&&g.team_color===side).map(g=>{const card=linkedCard(g);return {name:guestDisplayName(g),number:card?.jersey_number??g.jersey_number};})];
+    const rows=players.map(name=>{
+     const key=normalize(name),exact=entries.filter(e=>normalize(e.name)===key);
+     const partial=entries.filter(e=>normalize(e.name).startsWith(key+' ')||key.startsWith(normalize(e.name)+' '));
+     const candidates=exact.length?exact:partial;
+     const number=candidates.length===1?Number(candidates[0].number):NaN;
+     const valid=Number.isInteger(number)&&number>=1&&number<=99;
+     return '<li class="szf-news-roster-player">'+(valid?'<span class="szf-news-roster-num">'+number+'</span>':'<span class="szf-news-roster-num szf-news-roster-no-number" aria-label="Forma numarası kayıtlı değil">—</span>')+'<span>'+esc(name)+'</span></li>';
+    }).join('');
     return '<div class="szf-news-roster-team '+(red?'szf-news-roster-red':'szf-news-roster-white')+'"><div class="szf-news-roster-head"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M10 4 4 7 1 14 7 17 9 14 9 28 23 28 23 14 25 17 31 14 28 7 22 4 19 7 13 7Z" fill="'+(red?'#fff4ed':'#fff')+'" stroke="'+(red?'#f4b8b8':'#a7a299')+'" stroke-width="1.2"/></svg><strong>'+esc(t[1])+'</strong><small>'+players.length+' oyuncu</small></div><ol class="szf-news-roster-list">'+rows+'</ol></div>';
    }).join('');
    return '<section class="szf-news-third">'+szfNewsTitle(heading,true)+'<div class="szf-news-roster-grid">'+cards+'</div></section>';
@@ -1095,7 +1117,7 @@ function szfSavedNewsSection(s){
  return '<section class="szf-news-third"><p style="white-space:pre-wrap">'+esc(s)+'</p></section>';
 }
 function szfNewsMainHeading(h){return /^(MAÇIN HİK[ÂA]YESİ|MAÇIN ADAMI|ORTAK MVP|KÖŞE YAZARLARI|HAKEM GÖZÜYLE|TARTIŞMALI POZİSYONLAR|ŞEREF TRİBÜNÜ|KİLİT OYUNCULAR|MAÇIN KİLİT OYUNCULARI|KADROLAR|MAÇ GÜNÜ HAVA DURUMU|TAHMİN KÖŞESİ|HAFTANIN RÖPORTAJI|KAZANMA OLASILIĞI|RAKAMLARIN DİLİ|KULİS|MAÇ SONU RÖPORTAJLARI|SON DAKİKA|DİKKAT ÇEK[İE]Cİ PERFORMANSLAR)(?:\s*[·:–-]|$)/u.test(String(h).trim().toLocaleUpperCase('tr-TR'));}
-function szfSavedNewsBody(body){
+function szfSavedNewsBody(body,matchId){
  const chunks=String(body).split(/\n\s*\n/).filter(x=>x.trim());
  let output='',performance=false;
  for(const chunk of chunks){
@@ -1108,7 +1130,7 @@ function szfSavedNewsBody(body){
    performance=true;continue;
   }
   if(performance&&szfNewsMainHeading(heading)){output+='</section>';performance=false;}
-  output+=szfSavedNewsSection(chunk);
+  output+=szfSavedNewsSection(chunk,matchId);
  }
  if(performance)output+='</section>';
  return output;
@@ -1132,7 +1154,7 @@ function szfNewsMvpPraise(m,d){
  });
  return descriptions.join(' ')+' '+(names.length>1?'Gecenin yıldızlarına tebrikler!':'SZF Spor’dan gecenin yıldızına alkışlar!');
 }
-function szfSavedPaper(n){const pending='MVP oylaması henüz tamamlanmadı. Kazanan açıklandığında bu bölüm güncellenecek.';let newsBody=String(n.body||'');const mv=mvpStates[String(n.match_id)];if(n.edition==='post'&&newsBody.includes(pending)&&mv?.finished){const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));const d=szfNewspaperData(m);if(d?.winners?.length)newsBody=newsBody.replace(pending,szfNewsMvpPraise(m,d));else if(Number(mv.vote_count||0)===0)newsBody=newsBody.replace(pending,'Oylamada oy kullanılmadığı için Maçın Adamı seçilmedi.');}return '<article class="szf-news-paper"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc((()=>{const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));return m?matchDateText(m.match_date):'';})())+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-strip">'+(n.edition==='pre'?'MAÇ ÖNÜ ÖZEL':'MAÇ SONU ÖZEL SAYISI')+'</div><h1>'+(/BEYAZ\s+FIRTINA/.test(String(n.headline).toLocaleUpperCase('tr-TR'))&&!String(n.headline).includes('❄')?'❄️ ':'')+esc(n.headline)+'</h1><p class="szf-news-deck">'+esc(n.summary)+'</p>'+szfSavedNewsBody(newsBody)+'<footer>'+( /KÖŞE YAZARLARI|HAFTANIN RÖPORTAJI|HAKEM GÖZÜYLE/u.test(newsBody.toLocaleUpperCase('tr-TR'))?'<small style="display:block;font-size:10px;font-weight:400;letter-spacing:0;line-height:1.4;margin-bottom:6px">Köşe yazıları ve röportajlar mizah amaçlı temsili içeriklerdir.</small>':'')+'SZF SPOR</footer></article>';}
+function szfSavedPaper(n){const pending='MVP oylaması henüz tamamlanmadı. Kazanan açıklandığında bu bölüm güncellenecek.';let newsBody=String(n.body||'');const mv=mvpStates[String(n.match_id)];if(n.edition==='post'&&newsBody.includes(pending)&&mv?.finished){const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));const d=szfNewspaperData(m);if(d?.winners?.length)newsBody=newsBody.replace(pending,szfNewsMvpPraise(m,d));else if(Number(mv.vote_count||0)===0)newsBody=newsBody.replace(pending,'Oylamada oy kullanılmadığı için Maçın Adamı seçilmedi.');}return '<article class="szf-news-paper"><header class="szf-news-topline"><span>SZF AIRPORT HALI SAHA</span><span>'+esc((()=>{const m=leagueMatches.find(x=>String(x.id)===String(n.match_id));return m?matchDateText(m.match_date):'';})())+'</span></header><div class="szf-news-masthead">SZF <span>SPOR</span></div><div class="szf-news-strip">'+(n.edition==='pre'?'MAÇ ÖNÜ ÖZEL':'MAÇ SONU ÖZEL SAYISI')+'</div><h1>'+(/BEYAZ\s+FIRTINA/.test(String(n.headline).toLocaleUpperCase('tr-TR'))&&!String(n.headline).includes('❄')?'❄️ ':'')+esc(n.headline)+'</h1><p class="szf-news-deck">'+esc(n.summary)+'</p>'+szfSavedNewsBody(newsBody,n.match_id)+'<footer>'+( /KÖŞE YAZARLARI|HAFTANIN RÖPORTAJI|HAKEM GÖZÜYLE/u.test(newsBody.toLocaleUpperCase('tr-TR'))?'<small style="display:block;font-size:10px;font-weight:400;letter-spacing:0;line-height:1.4;margin-bottom:6px">Köşe yazıları ve röportajlar mizah amaçlı temsili içeriklerdir.</small>':'')+'SZF SPOR</footer></article>';}
 async function szfLoadSavedNews(){if(!db)return;try{const {data,error}=await db.from('szf_news_editions').select('*').not('published_at','is',null);if(!error)szfSavedNews=data||[];}catch(e){console.warn('Gazete kayıtları',e);}}
 setInterval(async()=>{if(!db||!user)return;const old=JSON.stringify(szfSavedNews);const rotationBefore=JSON.stringify([szfWriterCounts,szfPreWriterSnapshots]);await Promise.all([szfLoadSavedNews(),szfLoadWriterRotation()]);if(view==='home'&&(old!==JSON.stringify(szfSavedNews)||rotationBefore!==JSON.stringify([szfWriterCounts,szfPreWriterSnapshots])))render();},60000);
 

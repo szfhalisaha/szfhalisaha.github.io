@@ -1016,6 +1016,14 @@ function szfNewsTitle(h,main=false){
 }
 function szfSavedNewsSection(s){
  const lines=String(s).split('\n'),heading=lines.shift()||'';let body=lines.join('\n');
+ const writerName=[...szfSportsWriters,...szfRefereeWriters].find(name=>heading.trim()===name||heading.trim().startsWith(name+':'));
+ if(writerName){
+  const tail=heading.trim().slice(writerName.length).replace(/^:\s*/,'');
+  const hasSubtitle=!!body.trim()&&!!tail;
+  const comment=hasSubtitle?body:([tail,body].filter(Boolean).join('\n'));
+  return '<section class="szf-news-third szf-news-saved-writer"><h3 class="szf-news-writer-name">'+esc(writerName)+'</h3><p class="szf-news-writer-comment" style="white-space:pre-wrap">'+(hasSubtitle?'<strong class="szf-news-writer-subtitle">'+esc(tail)+'</strong>\n':'')+esc(comment)+'</p></section>';
+ }
+
  if(heading.trim()==='MAÇ GÜNÜ HAVA DURUMU' && lines.length>=6){
   const cells=lines.slice(2,6).map(line=>{const pos=line.indexOf(':');return pos<0?'':'<div style="min-width:0;padding:7px"><div style="font-size:12px;color:#5c605f">'+esc(line.slice(0,pos))+'</div><strong style="font-size:17px">'+esc(line.slice(pos+1).trim())+'</strong></div>';}).join('');
   const parts=lines[1].split(' • ');
@@ -1404,7 +1412,7 @@ function szfDecorateNewsWriters(paper){
   const fallback=document.createElement('span');fallback.className='szf-news-writer-initials';fallback.textContent=canonical.split(/\s+/).slice(0,2).map(w=>w[0]).join('');visual.appendChild(fallback);
   const content=document.createElement('div');content.className='szf-news-writer-text';
 
-  const title=document.createElement('div');title.className='szf-news-writer-name';title.textContent=name;
+  const title=document.createElement('h3');title.className='szf-news-writer-name';title.textContent=name;
   const role=document.createElement('div');role.className='szf-news-writer-role';role.textContent=referee?'HAKEM GÖZÜYLE':'KÖŞE YAZISI';
   content.append(role,title);
   const isHeading=el.matches('h2,h3');

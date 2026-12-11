@@ -1844,3 +1844,9 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 /* Editorial column typography for saved editions and portrait cards. */
 .szf-news-paper .szf-news-saved-writer .szf-news-writer-name,.szf-news-paper .szf-news-writer-card .szf-news-writer-name{font-family:Georgia,'Times New Roman',serif;font-size:clamp(19px,4.5vw,24px);font-weight:800;line-height:1.15;color:#191919;letter-spacing:-.02em;margin:0 0 8px;text-transform:none}
 .szf-news-paper .szf-news-writer-subtitle{display:block;font-size:15px;font-weight:700;line-height:1.3;color:#8e2228;margin:0 0 5px}
+
+/* v457 — distinct main section typography, subheadlines and columnist names. */
+.szf-news-paper h1{font-family:Georgia,'Times New Roman',serif;font-weight:900;letter-spacing:-.045em}
+.szf-news-paper .szf-news-group-title,.szf-news-paper .szf-news-third>.szf-news-group-title,.szf-news-paper .szf-news-section-band{font-family:Arial,Helvetica,sans-serif;font-size:clamp(16px,4.1vw,20px);font-weight:900;line-height:1.28;letter-spacing:.055em;text-transform:uppercase;color:#fffaf1;background:#941e28;border:0;border-radius:2px;padding:9px 11px;margin:0 0 11px}
+.szf-news-paper .szf-news-third>.szf-news-subheadline,.szf-news-paper .szf-news-subheadline{font-family:Georgia,'Times New Roman',serif;font-size:clamp(15px,3.7vw,18px);font-weight:800;letter-spacing:-.015em;color:#851c24}
+.szf-news-paper .szf-news-saved-writer .szf-news-writer-name,.szf-news-paper .szf-news-writer-card .szf-news-writer-name{font-family:Georgia,'Times New Roman',serif;font-weight:800;background:none;border:0;padding:0}

@@ -1062,7 +1062,7 @@ function szfSavedNewsBody(body){
  let output='',performance=false;
  for(const chunk of chunks){
   const heading=chunk.split('\n')[0].trim();
-  if(/^DİKKAT ÇEK[İE]Cİ PERFORMANSLAR$/u.test(heading.toLocaleUpperCase('tr-TR'))){
+  if(/^(DİKKAT ÇEK[İE]Cİ PERFORMANSLAR|(?:MAÇIN )?KİLİT OYUNCULAR(?:I)?)$/u.test(heading.toLocaleUpperCase('tr-TR'))){
    if(performance)output+='</section>';
    output+='<section class="szf-news-performance-group">'+szfNewsTitle(heading,true);
    const remainder=chunk.split('\n').slice(1).join('\n').trim();

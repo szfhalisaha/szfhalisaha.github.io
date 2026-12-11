@@ -1016,6 +1016,12 @@ function szfNewsTitle(h,main=false){
 }
 function szfSavedNewsSection(s){
  const lines=String(s).split('\n'),heading=lines.shift()||'';let body=lines.join('\n');
+ if(heading.trim()==='MAÇ GÜNÜ HAVA DURUMU' && lines.length>=6){
+  const cells=lines.slice(2,6).map(line=>{const pos=line.indexOf(':');return pos<0?'':'<div style="min-width:0;padding:7px"><div style="font-size:12px;color:#5c605f">'+esc(line.slice(0,pos))+'</div><strong style="font-size:17px">'+esc(line.slice(pos+1).trim())+'</strong></div>';}).join('');
+  const parts=lines[1].split(' • ');
+  return '<section class="szf-news-third">'+szfNewsTitle(heading,true)+'<div style="border:1px solid #c9c2b2;border-radius:9px;background:#f3f0e8;color:#24221e;padding:12px"><div style="font-size:12px;color:#5c605f">'+esc(lines[0])+'</div><div style="display:flex;align-items:center;gap:12px;padding:10px 0"><span aria-hidden="true" style="font-size:38px">☁️🌙</span><div><strong style="font-size:28px">'+esc(parts[0])+'</strong><div>'+esc(parts.slice(1).join(' • '))+'</div></div></div><div style="border-top:1px solid #c9c2b2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding-top:7px">'+cells+'</div><div style="font-size:11px;color:#5c605f">'+esc(lines.slice(6).join(' '))+'</div></div></section>';
+ }
+
  if(/^(MAÇIN ADAMI|ORTAK MVP)(?:\s|$|[:·–-])/u.test(heading.trim().toLocaleUpperCase('tr-TR')))body=body.replace(/^[^\n—]+\s*—\s*Maçın Adamı (?:seçildi|ödülünü paylaştı)\.\s*/u,'');
  if(heading.trim()==='ŞEREF TRİBÜNÜ'){
   const odds=body.match(/(\d+(?:[,.]\d+)?)\s+oranlı kuponlarıyla/u)?.[1];
@@ -1371,6 +1377,10 @@ document.addEventListener('click',async event=>{
 
 /* Licensed portraits for the fictional sports-column characters. */
 const szfNewsPortraits={
+ 'Kaya Anahtarcıoğlu':['https://pbs.twimg.com/media/HLHxqsBXsAAVyEI.jpg',null,'Arşiv portresi',null,null],
+ 'Levent Düzemen':['https://img.piri.net/mnresize/720/-/piri/upload/3/2026/4/22/90a179a4-hfujbwawoaam9_l.webp',null,'Yeni Şafak',null,null],
+ 'Yağız Şampuancıoğlu':['https://pbs.twimg.com/profile_images/2000117238594998275/_0nrVMK_.jpg',null,'Arşiv portresi',null,null],
+ 'Fırat Karanlıkus':['https://gsgazetecom.teimg.com/crop/1280x720/gsgazete-com/uploads/2024/12/aydinus-firatksk.jpg',null,'GS Gazete',null,null],
  'Önder Üzen':['https://gsgazetecom.teimg.com/crop/1280x720/gsgazete-com/uploads/2025/01/ozen-ksqkw.jpg',null,'GS Gazete',null,null],
  'Cem Düzdar':['https://img.yenicaggazetesi.com/rcman/Cw1280h720q95gc/storage/old/d/news/1025479.jpg',null,'Yeniçağ',null,null],
  'Ümit Uzat':['https://egetelgrafcom.teimg.com/crop/1280x720/egetelgraf-com/uploads/2024/11/umit-ozat-3.png',null,'Ege Telgraf',null,null],

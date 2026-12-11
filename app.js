@@ -1377,10 +1377,10 @@ document.addEventListener('click',async event=>{
 
 /* Licensed portraits for the fictional sports-column characters. */
 const szfNewsPortraits={
- 'Kaya Anahtarcıoğlu':['https://pbs.twimg.com/media/HLHxqsBXsAAVyEI.jpg',null,'Arşiv portresi',null,null],
+ 'Kaya Anahtarcıoğlu':['https://img.piri.net/piri/upload/3/2026/2/23/c1fbe44d-k0waywn7ptchgrp05nsoi.webp',null,'Arşiv portresi',null,null],
  'Levent Düzemen':['https://img.piri.net/mnresize/720/-/piri/upload/3/2026/4/22/90a179a4-hfujbwawoaam9_l.webp',null,'Yeni Şafak',null,null],
- 'Yağız Şampuancıoğlu':['https://pbs.twimg.com/profile_images/2000117238594998275/_0nrVMK_.jpg',null,'Arşiv portresi',null,null],
- 'Fırat Karanlıkus':['https://gsgazetecom.teimg.com/crop/1280x720/gsgazete-com/uploads/2024/12/aydinus-firatksk.jpg',null,'GS Gazete',null,null],
+ 'Yağız Şampuancıoğlu':['https://pbs.twimg.com/profile_images/1915447651186712576/4GqP4tXG_400x400.jpg',null,'Arşiv portresi',null,null],
+ 'Fırat Karanlıkus':['https://cdnuploads.aa.com.tr/uploads/Contents/2015/03/19/thumbs_b_c_9a74f4d722932de51474df6e8afabf42.jpg',null,'GS Gazete',null,null],
  'Önder Üzen':['https://gsgazetecom.teimg.com/crop/1280x720/gsgazete-com/uploads/2025/01/ozen-ksqkw.jpg',null,'GS Gazete',null,null],
  'Cem Düzdar':['https://img.yenicaggazetesi.com/rcman/Cw1280h720q95gc/storage/old/d/news/1025479.jpg',null,'Yeniçağ',null,null],
  'Ümit Uzat':['https://egetelgrafcom.teimg.com/crop/1280x720/egetelgraf-com/uploads/2024/11/umit-ozat-3.png',null,'Ege Telgraf',null,null],
@@ -2327,7 +2327,7 @@ function szfBindNewsPanel(){
  const defaultEdition=()=>{const m=leagueMatches.find(x=>String(x.id)===match.value);return m?.red_score!=null&&m?.white_score!=null?'post':'pre';};
  type.value=szfNewsSelectedEdition||defaultEdition();
  const payload=()=>({match_id:match.value,edition:type.value,headline:head.value.trim(),summary:summary.value.trim(),body:body.value.trim()});
- const showPreview=()=>{preview.innerHTML=head.value.trim()&&body.value.trim()?szfSavedPaper(payload()):'';};
+ const showPreview=()=>{preview.innerHTML=head.value.trim()&&body.value.trim()?szfSavedPaper(payload()):'';szfDecorateNewsWriters(preview.querySelector('.szf-news-paper'));};
  const loadWriterStats=async()=>{
   const el=$('szf-nm-writer-stats');if(!el)return;
   await szfLoadWriterRotation();

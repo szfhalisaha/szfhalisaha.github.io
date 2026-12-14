@@ -1201,7 +1201,7 @@ function szfEmreSpecialMatch(){
  const now=Date.now();
  return [...leagueMatches].filter(m=>{
   const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];
-  return v?.finished&&now>=start+90000000&&now<start+262860000&&szfNewspaperData(m);
+  return v?.finished&&now>=new Date(v.deadline||start+90000000).getTime()&&now<start+262860000&&szfNewspaperData(m);
  }).sort((a,b)=>new Date(b.match_date)-new Date(a.match_date))[0]||null;
 }
 function szfEmreSpecialActive(){
@@ -1251,7 +1251,7 @@ function szfLatestNewspaperHome(){
  const saved=szfSavedNews.filter(n=>n.edition==='post'&&now>=Date.parse(n.published_at)&&now-Date.parse(n.published_at)<172800000).sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at))[0];
  if(saved)return szfHomePaperPreview(szfSavedPaper(saved),saved.match_id);
  if(szfEmreSpecialActive())return szfEmreSpecialHome();
- const match=[...leagueMatches].filter(m=>{const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];return !szfSavedEdition(m.id,'post')&&v?.finished&&now>=start+90000000&&now<start+262860000&&szfNewspaperData(m);}).sort((a,b)=>new Date(b.match_date)-new Date(a.match_date))[0];
+ const match=[...leagueMatches].filter(m=>{const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];return !szfSavedEdition(m.id,'post')&&v?.finished&&now>=new Date(v.deadline||start+90000000).getTime()&&now<start+262860000&&szfNewspaperData(m);}).sort((a,b)=>new Date(b.match_date)-new Date(a.match_date))[0];
  return match?szfHomePaperPreview(szfNewspaperMarkup(match.id),match.id):'';
 }
 
@@ -1768,7 +1768,7 @@ function renderHome(){
  <g class="szf-v133-ball"><circle r="16" fill="#f4fff0" stroke="#0a1c13" stroke-width="1.5"/><path d="M0-9L9-3L6 8H-6L-9-3Z" fill="#0b1f15"/><path d="M0-16V-9M15-6L9-3M9 13L6 8M-9 13L-6 8M-15-6L-9-3" stroke="#0b1f15" stroke-width="2.8"/></g>
  <g class="szf-v133-plane"><path d="M-79 -6 L-57 -9 L-66 -36 L-50 -36 L-22 -12 L10 -11 L-8 -60 L11 -60 L39 -11 L68 -9 Q87 -7 91 0 Q87 7 68 9 L39 11 L11 60 L-8 60 L10 11 L-22 12 L-50 36 L-66 36 L-57 9 L-79 6 Z" fill="url(#szf-plane-v133)" stroke="#e4ffd6" stroke-width="2.5" stroke-linejoin="round"/></g>
  </svg></div>
- ${leagueMatches.filter(m=>{const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];return v?.finished&&Date.now()>=start+90000000&&Date.now()<start+176400000;}).slice(0,1).map(m=>{
+ ${leagueMatches.filter(m=>{const start=new Date(m.match_date).getTime(),v=mvpStates[String(m.id)];return v?.finished&&Date.now()>=new Date(v.deadline||start+90000000).getTime()&&Date.now()<new Date(v.deadline||start+90000000).getTime()+86400000;}).slice(0,1).map(m=>{
  const v=mvpStates[String(m.id)];const winners=(v.winners||[]);const winnerCards=winners.map(id=>{const key=String(id);const c=key.startsWith('p:')?currentCards().find(x=>String(x.id)===key.slice(2)):linkedCard(extras.guests.find(g=>String(g.id)===key.slice(2))||{});if(c)return `<div class="szf-mvp-winning-card">${cardHTML(c)}</div>`;const guest=extras.guests.find(g=>String(g.id)===key.slice(2));return `<div class="szf-mvp-guest-winner">🏆 ${esc(formatPersonName(guest?.display_name||'Misafir oyuncu'))}</div>`;}).join('');
  const tally=(v.totals||[]).map(x=>{const id=String(x.target);const name=id.startsWith('g:')?guestDisplayName(extras.guests.find(g=>String(g.id)===id.slice(2))||{display_name:'Misafir oyuncu'}):currentCards().find(c=>String(c.id)===id.replace(/^p:/,''))?.display_name||'Oyuncu';return `${esc(formatPersonName(name))}: ${Number(x.votes)} oy`;}).join(' · ');
  return `<section class="szf-home-mvp szf-mvp-result"><h2>🏆 MAÇIN ADAMI</h2><p>${esc(m.title||'Haftalık Maç')} · ${esc(matchDateText(m.match_date))}</p><div class="szf-mvp-winning-cards">${winnerCards||'<strong>Oy kullanılmadı</strong>'}</div><p class="soft">Toplam ${Number(v.vote_count||0)} oy · Kazananın aldığı ${Number(v.winning_votes||0)} oy</p>${tally?`<p class="soft">${tally}</p>`:''}</section>`;
@@ -1777,7 +1777,7 @@ function renderHome(){
   const v=mvpStates[String(m.id)];const people=weeklyPlayers.filter(p=>String(p.match_id)===String(m.id));const guests=extras.guests.filter(g=>String(g.match_id)===String(m.id));
   const localEligible=people.some(x=>String(x.player_id)===String(user?.id))||guests.some(g=>String(g.linked_user_id)===String(user?.id));
   const opts=[...people.map(x=>({key:'p:'+x.player_id,name:currentCards().find(p=>String(p.id)===String(x.player_id))?.display_name||'Oyuncu'})),...guests.filter(g=>!g.linked_user_id||!people.some(p=>String(p.player_id)===String(g.linked_user_id))).map(g=>({key:'g:'+g.id,name:guestDisplayName(g)}))].filter(x=>x.key!=='p:'+user?.id&&!guests.some(g=>x.key==='g:'+g.id&&String(g.linked_user_id)===String(user?.id)));
-  return `<section class="szf-home-mvp"><h2>🏆 Maçın Adamını Seç</h2><p>${esc(m.title||'Haftalık Maç')} · ${esc(matchDateText(m.match_date))} · Oylama 24 saat açıktır. Adayların oy dağılımı gizlidir.</p><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:8px 0;border:1px solid currentColor;border-radius:10px"><span>Kullanılan oy sayısı</span><strong data-mvp-live-count="${attrs(m.id)}" aria-live="polite">${Number(v.vote_count||0)}/14</strong></div><p class="szf-v200-mvp-prize"><span>✦ MVP ÖDÜLÜ</span> Oylama sona erdiğinde Maçın Adamı seçilen oyuncunun tüm özelliklerine <b>+1 güç bonusu</b> eklenir (sonraki 5 oynanan maç boyunca geçerli, toplam en fazla +3).</p>${v.voted?'<strong>Oyun kaydedildi.</strong>':(v.eligible||localEligible)?`<div class="szf-mvp-options">${opts.map(x=>`<label class="szf-mvp-option"><input type="radio" name="mvp-${attrs(m.id)}" value="${attrs(x.key)}"><span>${esc(formatPersonName(x.name))}</span></label>`).join('')}</div><button class="btn lime" data-mvp="${attrs(m.id)}">Oyumu Onayla</button>`:'<p class="soft">Yalnızca maçın katılımcıları oy verebilir.</p>'}</section>`;
+  return `<section class="szf-home-mvp"><h2>🏆 Maçın Adamını Seç</h2><p>${esc(m.title||'Haftalık Maç')} · ${esc(matchDateText(m.match_date))} · Oylama maçın ertesi günü saat 20.00’de sona erer. Adayların oy dağılımı gizlidir.</p><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:8px 0;border:1px solid currentColor;border-radius:10px"><span>Kullanılan oy sayısı</span><strong data-mvp-live-count="${attrs(m.id)}" aria-live="polite">${Number(v.vote_count||0)}/14</strong></div><p class="szf-v200-mvp-prize"><span>✦ MVP ÖDÜLÜ</span> Oylama sona erdiğinde Maçın Adamı seçilen oyuncunun tüm özelliklerine <b>+1 güç bonusu</b> eklenir (sonraki 5 oynanan maç boyunca geçerli, toplam en fazla +3).</p>${v.voted?'<strong>Oyun kaydedildi.</strong>':(v.eligible||localEligible)?`<div class="szf-mvp-options">${opts.map(x=>`<label class="szf-mvp-option"><input type="radio" name="mvp-${attrs(m.id)}" value="${attrs(x.key)}"><span>${esc(formatPersonName(x.name))}</span></label>`).join('')}</div><button class="btn lime" data-mvp="${attrs(m.id)}">Oyumu Onayla</button>`:'<p class="soft">Yalnızca maçın katılımcıları oy verebilir.</p>'}</section>`;
  }).join('')}
  ${szfLatestNewspaperHome()}
  

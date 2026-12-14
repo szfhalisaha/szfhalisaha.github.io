@@ -3038,15 +3038,20 @@ function buildInlineSharePreviewMarkup(id){
   for(const g of goalEvents){
    const scorer=personName(g)+(g.kind==='own_goal'?' (KK)':'');
    const a=assists.find(x=>String(x.goal_event_id||'')===String(g.id));
-   const key=JSON.stringify([scorer,Boolean(a)]);
+   const guest=g.guest_id?guests.find(x=>String(x.id)===String(g.guest_id)):null;
+   const linked=linkedPlayerId(guest);
+   const key=JSON.stringify([g.kind,linked?'p:'+linked:g.guest_id?'g:'+g.guest_id:'p:'+g.player_id]);
    if(!grouped.has(key))grouped.set(key,{name:scorer,count:0,assists:[]});
    const row=grouped.get(key);row.count++;
-   if(a)row.assists.push(personName(a));
+   row.assists.push(a?personName(a):null);
   }
-  const totals=new Map();
-  for(const row of grouped.values())totals.set(row.name,(totals.get(row.name)||0)+row.count);
-  const entries=[...grouped.values()].sort((a,b)=>totals.get(b.name)-totals.get(a.name)||a.name.localeCompare(b.name,'tr')||Number(Boolean(b.assists.length))-Number(Boolean(a.assists.length))).map(row=>[row.name,row]);
-  return entries.length?entries.map(([name,info])=>'<div class="szf-v190-goal"><div><strong>'+esc(name)+'</strong><b>×'+info.count+'</b></div>'+(info.assists.length?'<small>Asist: '+esc(info.assists.join(', '))+'</small>':'')+'</div>').join(''):'<p class="szf-v190-empty">Henüz gol kaydı yok</p>';
+  const entries=[...grouped.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'tr'));
+  return entries.length?entries.map(info=>{
+   const assisted=info.assists.filter(a=>a!==null);
+   const missing=info.assists.length-assisted.length;
+   const assistText=assisted.length?'Asist: '+[...assisted,...Array(missing).fill('asist yok')].join(', '):'Asist yok';
+   return '<div class="szf-v190-goal"><div><strong>'+esc(info.name)+'</strong><b>×'+info.count+'</b></div><small>'+esc(assistText)+'</small></div>';
+  }).join(''):'<p class="szf-v190-empty">Henüz gol kaydı yok</p>';
  };
  const mv=mvpStates[String(m.id)]||{};
  const mvpNames=mv.finished===true&&Number(mv.vote_count||0)>0?(mv.winners||[]).map(key=>{

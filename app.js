@@ -386,8 +386,9 @@ function szfMvpPendingText(state){
  return state.pending_names.length?state.pending_names.map(n=>formatPersonName(n)).join(' · '):'Oy kullanabilecek herkes oy verdi.';
 }
 function szfMvpPendingMarkup(state,id){
- const total=state?.eligible_count;
- return `<div style="margin:8px 0 12px;padding:10px 12px;border:1px solid currentColor;border-radius:10px"><strong>Henüz oy vermeyenler</strong><span data-mvp-pending-names="${attrs(id)}" style="display:block;margin-top:5px" aria-live="polite">${esc(szfMvpPendingText(state))}</span></div>`;
+ const unlinked=extras.guests.filter(g=>String(g.match_id)===String(id)&&!g.linked_user_id);
+ const guestNote=unlinked.length?`<p class="soft" style="margin:6px 0 10px;font-size:.85em">ℹ️ ${unlinked.map(g=>esc(formatPersonName(guestDisplayName(g)))).join(', ')} ${unlinked.length===1?'misafir oyuncu olduğu':'misafir oyuncu oldukları'} için oy kullanamaz.</p>`:'';
+ return `${guestNote}<div style="margin:8px 0 12px;padding:10px 12px;border:1px solid currentColor;border-radius:10px"><strong>Henüz oy vermeyenler</strong><span data-mvp-pending-names="${attrs(id)}" style="display:block;margin-top:5px" aria-live="polite">${esc(szfMvpPendingText(state))}</span></div>`;
 }
 function szfMvpCountdownMarkup(deadline,id){
  if(!deadline)return '';

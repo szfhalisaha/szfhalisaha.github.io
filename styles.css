@@ -1882,3 +1882,15 @@ button.szf-result-pill:hover,button.szf-result-pill:focus-visible{transform:tran
 .szf-news-paper .szf-news-interview-turn p{margin:0;line-height:1.5}
 .szf-news-paper .szf-news-interview-question p{font-weight:700}
 .szf-news-paper .szf-news-roster-no-number{background:transparent;color:#9c9488}
+
+/* v471 — comfortable phone reading; the exported layout has its own fixed typography. */
+@media(max-width:600px){
+ .szf-news-dialog .szf-news-paper .szf-news-third p,
+ .szf-news-dialog .szf-news-paper .szf-news-columns p,
+ .szf-news-dialog .szf-news-paper .szf-news-writer-text .szf-news-writer-comment,
+ .szf-news-dialog .szf-news-paper .szf-news-bottom>span,
+ .szf-news-dialog .szf-news-paper .szf-news-home-story p{font-size:17px;line-height:1.62;color:#231f1b}
+ .szf-news-dialog .szf-news-paper .szf-news-deck{font-size:18px;line-height:1.45}
+ .szf-news-dialog .szf-news-paper .szf-news-writer-subtitle{font-size:16px;line-height:1.4}
+ .szf-news-dialog .szf-news-paper .szf-news-roster-player{font-size:13px}
+}

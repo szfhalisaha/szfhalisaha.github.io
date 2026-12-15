@@ -1300,8 +1300,8 @@ async function szfCaptureSharePNG(element,filename,background){
  const timeout=(promise,ms,message)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))]);
  const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
  const newspaper=element.classList.contains('szf-news-paper');
- const ratio=newspaper?Math.min(3, Math.sqrt(15000000/Math.max(1,element.offsetWidth*element.offsetHeight)), 12000/Math.max(1,element.offsetHeight)):Math.min(4,Math.max(2,Math.sqrt(22000000/Math.max(1,element.scrollWidth*element.scrollHeight))));
- if(newspaper&&Math.floor(element.offsetWidth*ratio)<1600)throw new Error('Gazete bu boyutta çok uzun; HD görsel oluşturulamadı.');
+ const ratio=newspaper?Math.min(4, Math.sqrt(15000000/Math.max(1,element.offsetWidth*element.offsetHeight)), 12000/Math.max(1,element.offsetHeight)):Math.min(4,Math.max(2,Math.sqrt(22000000/Math.max(1,element.scrollWidth*element.scrollHeight))));
+ if(newspaper&&Math.floor(element.offsetWidth*ratio)<2304)throw new Error('Gazete bu boyutta çok uzun; HD görsel oluşturulamadı.');
  let blob=null,firstError=null;
  try{
   const capture=await timeout(szfLoadPosterCapture(),7000,'İlk görsel motoru yüklenemedi');
@@ -1309,15 +1309,15 @@ async function szfCaptureSharePNG(element,filename,background){
    scale:ratio,backgroundColor:background,useCORS:true,logging:false,
    scrollX:0,scrollY:0,imageTimeout:3000,
    ...(newspaper?{width:element.offsetWidth,height:element.offsetHeight}: {})
-  })),12000,'İlk görsel motoru yanıt vermedi');
-  blob=await timeout(new Promise(resolve=>canvas.toBlob(resolve,'image/png')),5000,'PNG dönüştürme tamamlanmadı');
+  })),25000,'İlk görsel motoru yanıt vermedi');
+  blob=await timeout(new Promise(resolve=>canvas.toBlob(resolve,'image/png')),12000,'PNG dönüştürme tamamlanmadı');
  }catch(err){firstError=err;console.warn('SZF birinci görsel motoru:',err);}
  if(!blob){
   try{
    const alt=await timeout(szfLoadAlternateCapture(),7000,'İkinci görsel motoru yüklenemedi');
    blob=await timeout(alt.toBlob(element,{
     cacheBust:false,backgroundColor:background,width:element.scrollWidth,height:element.scrollHeight,canvasWidth:Math.round(element.scrollWidth*ratio),canvasHeight:Math.round(element.scrollHeight*ratio),pixelRatio:1
-   }),12000,'İkinci görsel motoru yanıt vermedi');
+   }),25000,'İkinci görsel motoru yanıt vermedi');
   }catch(err){
    console.error('SZF ikinci görsel motoru:',err);
    throw new Error('Görsel oluşturulamadı. '+(firstError?.message||err?.message||'Bağlantıyı kontrol edip tekrar dene'));
@@ -1326,7 +1326,7 @@ async function szfCaptureSharePNG(element,filename,background){
  if(!blob)throw new Error('Görsel dosyası boş döndü');
  const header=new DataView(await blob.slice(0,24).arrayBuffer());
  const width=header.getUint32(16),height=header.getUint32(20);
- if(newspaper&&width<1600)throw new Error('PNG çözünürlüğü yetersiz: '+width+' × '+height+' px');
+ if(newspaper&&width<2304)throw new Error('PNG çözünürlüğü yetersiz: '+width+' × '+height+' px');
  return {file:new File([blob],filename,{type:'image/png'}),url:URL.createObjectURL(blob),width,height};
 }
 function szfSharePNGNow(file,notice){
@@ -1395,6 +1395,11 @@ async function szfCaptureNewspaperPNG(source,filename){
  styleAll('.szf-news-score',{gap:'16px'});
  styleAll('.szf-news-score strong',{fontSize:'44px'});
  styleAll('.szf-news-score span',{fontSize:'12px'});
+ styleAll('.szf-news-group-title,.szf-news-section-band',{fontSize:'18px'});
+ styleAll('.szf-news-writer-card',{gridTemplateColumns:'100px minmax(0,1fr)',gap:'15px'});
+ styleAll('.szf-news-writer-visual',{width:'100px',height:'125px'});
+ styleAll('.szf-news-writer-name',{fontSize:'21px'});
+ styleAll('.szf-news-writer-comment',{fontSize:'16px',lineHeight:'1.55'});
  host.appendChild(paper);document.body.appendChild(host);
  try{
   if(document.fonts?.ready)await Promise.race([document.fonts.ready,new Promise(resolve=>setTimeout(resolve,2000))]);
@@ -1408,21 +1413,58 @@ async function szfCaptureNewspaperPNG(source,filename){
   }
   const original=[...paper.children],deck=original.findIndex(el=>el.classList.contains('szf-news-deck')),footer=original.find(el=>el.tagName==='FOOTER');
   const blocks=original.slice(Math.max(0,deck+1)).filter(el=>el!==footer);
-  const heights=blocks.map(el=>el.getBoundingClientRect().height+(parseFloat(getComputedStyle(el).marginTop)||0)+(parseFloat(getComputedStyle(el).marginBottom)||0));
-  const total=heights.reduce((a,b)=>a+b,0);
-  const headingHeight=blocks[0]?.offsetTop||0;
-  let split=1,best=Infinity,used=0;
-  for(let i=1;i<blocks.length;i++){used+=heights[i-1];if(blocks[i-1].classList.contains('szf-news-score')||blocks[i].classList.contains('szf-news-caption'))continue;const diff=Math.abs(total-2*used-headingHeight+90);if(diff<best){best=diff;split=i;}}
-  const first=paper.cloneNode(false),second=paper.cloneNode(false);
-  original.slice(0,Math.max(0,deck+1)).forEach(el=>first.appendChild(el.cloneNode(true)));
-  blocks.slice(0,split).forEach(el=>first.appendChild(el.cloneNode(true)));
-  const mast=document.createElement('div');mast.className='szf-news-masthead';mast.style.fontSize='35px';mast.innerHTML='SZF <span>SPOR</span>';second.appendChild(mast);
-  const continuation=document.createElement('div');continuation.className='szf-news-strip';continuation.textContent=(date?date+' · ':'')+'DEVAM SAYFASI';second.appendChild(continuation);
-  blocks.slice(split).forEach(el=>second.appendChild(el.cloneNode(true)));
-  [first,second].forEach((page,i)=>{const f=footer?footer.cloneNode(true):document.createElement('footer');f.textContent=(f.textContent||'SZF SPOR')+' · '+(i+1)+'/2';page.appendChild(f);});
+  // Measure actual page heights; keep 4x rasterization rather than squeezing long
+  // editions into a low-resolution image. Only split between editorial blocks.
+  const header=original.slice(0,Math.max(0,deck+1));
+  const makePage=(from,to,index,count)=>{
+   const page=paper.cloneNode(false);
+   if(index===0)header.forEach(el=>page.appendChild(el.cloneNode(true)));
+   else{
+    const mast=document.createElement('div');mast.className='szf-news-masthead';mast.style.fontSize='35px';mast.innerHTML='SZF <span>SPOR</span>';page.appendChild(mast);
+    const continuation=document.createElement('div');continuation.className='szf-news-strip';continuation.textContent=(date?date+' · ':'')+'DEVAM SAYFASI';page.appendChild(continuation);
+   }
+   blocks.slice(from,to).forEach(el=>page.appendChild(el.cloneNode(true)));
+   const f=footer?footer.cloneNode(true):document.createElement('footer');
+   f.append(document.createTextNode(' · '+(index+1)+'/'+count));page.appendChild(f);
+   return page;
+  };
+  const canBreak=i=>i>0&&i<blocks.length&&!blocks[i-1].classList.contains('szf-news-score')&&!blocks[i].classList.contains('szf-news-caption')&&!(blocks[i-1].querySelector('.szf-news-group-title,.szf-news-section-band')&&blocks[i-1].children.length===1);
+  const maxPageHeight=1400; // 640 × 1400 × 4² = 14.34M pixels, below mobile canvas budget.
+  const measure=(from,to,index)=>{
+   const p=makePage(from,to,index,99);host.replaceChildren(p);return p.offsetHeight;
+  };
+  const ranges=[];
+  if(blocks.length<2){ranges.push([0,blocks.length]);}
+  else{
+   // Prefer two balanced pages when both fit the 4x budget.
+   let best=null;
+   for(let i=1;i<blocks.length;i++){
+    if(!canBreak(i))continue;
+    const h1=measure(0,i,0),h2=measure(i,blocks.length,1);
+    if(h1<=maxPageHeight&&h2<=maxPageHeight&&(!best||Math.abs(h1-h2)<best.diff))best={i,diff:Math.abs(h1-h2)};
+   }
+   if(best){ranges.push([0,best.i],[best.i,blocks.length]);}
+   else{
+    let from=0;
+    while(from<blocks.length){
+     let to=from+1,lastFit=0,firstValid=0;
+     for(;to<=blocks.length;to++){
+      if(to<blocks.length&&!canBreak(to))continue;
+      if(!firstValid)firstValid=to;
+      if(measure(from,to,ranges.length)<=maxPageHeight)lastFit=to;
+      else break;
+     }
+     const next=lastFit||firstValid||blocks.length;
+     ranges.push([from,next]);from=next;
+    }
+   }
+  }
   const results=[];
   try{
-   for(const [i,page] of [first,second].entries()){host.replaceChildren(page);results.push(await szfCaptureSharePNG(page,filename.replace(/\.png$/i,'')+'-'+(i+1)+'.png','#faf7ef'));}
+   for(const [i,[from,to]] of ranges.entries()){
+    const page=makePage(from,to,i,ranges.length);host.replaceChildren(page);
+    results.push(await szfCaptureSharePNG(page,filename.replace(/\.png$/i,'')+'-'+(i+1)+'.png','#faf7ef'));
+   }
    return results;
   }catch(err){results.forEach(r=>URL.revokeObjectURL(r.url));throw err;}
  }finally{host.remove();}
@@ -1430,7 +1472,7 @@ async function szfCaptureNewspaperPNG(source,filename){
 function szfNewsDownloadAll(results){results.forEach(szfDownloadPNG);}
 function szfNewsRelease(results){results.forEach(r=>URL.revokeObjectURL(r.url));}
 function szfNewsReady(results,note){
- note.textContent='';
+ note.textContent=results.length+' sayfa · '+Math.min(...results.map(r=>r.width))+' px genişlik · PNG';
 }
 function szfNewsShareAll(results,note){
  const files=results.map(r=>r.file);

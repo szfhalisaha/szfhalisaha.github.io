@@ -1474,6 +1474,9 @@ document.addEventListener('click',async event=>{
 
 /* Licensed portraits for the fictional sports-column characters. */
 const szfNewsPortraits={
+ "Erman Torpiloğlu":["https://sozcu01.sozcucdn.com/sozcu/production/uploads/images/2024/12/ermantoroglujpg-TXFuuAzp8k2JCRK4v2dE_A.jpg?h=436&mode=crop&scale=both&w=776",null,"Sözcü",null,null,"https://cdn.karar.com/news/1710225.jpg"],
+ "Şansal Küçüka":["https://media04.ligtv.com.tr/img/gallery/2017118_sansal_buyuka_ile_dobra_dobra/sansal_buyuka_9d940_800.jpg",null,"beIN SPORTS",null,null,"https://sozcu01.sozcucdn.com/sozcu/production/uploads/images/2026/2/sansal1jpg-hfRPqsPA-UWtDLvE_kK-vA.jpg?h=900&mode=crop&scale=both&w=900"],
+ "Mehmet Demirgöl":["https://cdn.socratesdergi.com/ffd4688e-32ae-4d8b-955e-dd1204742234/MD.png?fit=max&q=75&w=384",null,"Socrates",null,null,"https://img.halktv.com.tr/2/820/461/storage/old/d/news/184846.jpg"],
  'Kaya Anahtarcıoğlu':['https://img.piri.net/piri/upload/3/2026/2/23/c1fbe44d-k0waywn7ptchgrp05nsoi.webp',null,'Arşiv portresi',null,null],
  'Levent Düzemen':['https://img.piri.net/mnresize/720/-/piri/upload/3/2026/4/22/90a179a4-hfujbwawoaam9_l.webp',null,'Yeni Şafak',null,null],
  'Yağız Şampuancıoğlu':['https://pbs.twimg.com/profile_images/1915447651186712576/4GqP4tXG_400x400.jpg',null,'Arşiv portresi',null,null],
@@ -1482,7 +1485,7 @@ const szfNewsPortraits={
  'Cem Düzdar':['https://img.yenicaggazetesi.com/rcman/Cw1280h720q95gc/storage/old/d/news/1025479.jpg',null,'Yeniçağ',null,null],
  'Ümit Uzat':['https://egetelgrafcom.teimg.com/crop/1280x720/egetelgraf-com/uploads/2024/11/umit-ozat-3.png',null,'Ege Telgraf',null,null],
  'Bülent Kaldırım':['https://cdn.halktv.com.tr/news/422182.jpg',null,'Halk TV',null,null],
- 'Sinan Yengin':['https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Sinan_Engin.jpg/250px-Sinan_Engin.jpg','Sinan_Engin.jpg','LAU TV','CC BY 3.0','https://creativecommons.org/licenses/by/3.0/'],
+ "Sinan Yengin":["https://beethoven-cdn.yirmidorthaber.com/Documents/yirmidorthaber/images/2026/02/16/snan2-160220265c96f384.jpg",null,"24 TV",null,null,"https://img.tv100.com/rcman/Cw1280h720q95gc/storage/files/images/2024/04/21/glkazytw4aamxhp-geq6_cover.jpg"],
  'Rıdvan Dilim':['https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/R%C4%B1dvan_Dilmen.jpg/250px-R%C4%B1dvan_Dilmen.jpg','Rıdvan_Dilmen.jpg','LuCKY','CC0','https://creativecommons.org/publicdomain/zero/1.0/'],
  'Sergen Alçın':['https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Sergen_Yalcin.jpg/330px-Sergen_Yalcin.jpg','Sergen_Yalcin.jpg','Klasspor TV','CC BY 3.0','https://creativecommons.org/licenses/by/3.0/'],
  'Nihat Çaycı':['https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/AUT_vs._TUR_2016-03-29_%28186%29.jpg/330px-AUT_vs._TUR_2016-03-29_%28186%29.jpg','AUT_vs._TUR_2016-03-29_(186).jpg','Steindy / Wikimedia Austria desteği','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/']
@@ -1519,6 +1522,7 @@ function szfDecorateNewsWriters(paper){
    img.addEventListener('load',()=>{visual.classList.add('has-photo');if(photo[3]&&photo[4])credit.hidden=false;});
    img.addEventListener('error',()=>{
     if(!img.dataset.directRetry){img.dataset.directRetry='1';img.removeAttribute('crossorigin');img.src=photo[0];return;}
+    if(photo[5]&&!img.dataset.backupRetry){img.dataset.backupRetry='1';source.href=photo[5];img.src=photo[5];return;}
     visual.classList.remove('has-photo');img.remove();credit.remove();
    });
    visual.appendChild(img);content.appendChild(credit);img.src=photo[0];

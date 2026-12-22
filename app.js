@@ -2064,10 +2064,12 @@ function szfStatisticsRecords(){
   if(successRecord)successRecord.description='Galibiyet oranı eşitse beraberlik oranı daha yüksek olan ikili öndedir.';
  }
  if(eligible.length){
-  const min=Math.min(...eligible.map(p=>100*p.wins/p.played));
-  const worst=eligible.filter(p=>Math.abs(100*p.wins/p.played-min)<0.000001).map(p=>({name:p.name,value:min,dates:p.dates}));
-  const holders=worst.map(p=>({name:p.name,dates:[...new Set(p.dates.map(d=>matchDateText(d)))]}));
-  records.push({title:'💔 En başarısız ikili',value:min,unit:'%',holders});
+  const losses=p=>p.outcomes.filter(o=>o.result==='M').length;
+  const draws=p=>p.outcomes.filter(o=>o.result==='B').length;
+  const compareFailure=(a,b)=>losses(b)*a.played-losses(a)*b.played||draws(b)*a.played-draws(a)*b.played;
+  const worst=[...eligible].sort(compareFailure)[0];
+  const holders=eligible.filter(p=>compareFailure(p,worst)===0).map(p=>({name:p.name,dates:[...new Set(p.dates.map(d=>matchDateText(d)))]}));
+  records.push({title:'💔 En başarısız ikili',value:100*losses(worst)/worst.played,unit:'%',holders,description:'Mağlubiyet oranı en yüksek ikili. Eşitlikte beraberlik oranı yüksek olan ikili öndedir.'});
  }
  for(const record of records.filter(r=>['🤝 En başarılı ikili','💔 En başarısız ikili'].includes(r.title)))for(const holder of record.holders){holder.outcomes=eligible.find(p=>p.name===holder.name)?.outcomes||[];}
  for(const record of records.filter(r=>['🔥 En uzun galibiyet serisi','💀 En uzun mağlubiyet serisi'].includes(r.title)))for(const holder of record.holders){const c=cards.find(c=>c.display_name===holder.name);if(!c)continue;const results=playerStreakData(c.id).results;holder.outcomes=results.filter(res=>holder.dates.includes(matchDateText(res.date))&&['G','M','B'].includes(res.outcome)&&(record.title!=='🔥 En uzun galibiyet serisi'||res.outcome==='G')&&(record.title!=='💀 En uzun mağlubiyet serisi'||res.outcome==='M')).map(res=>({date:matchDateText(res.date),result:res.outcome}));}

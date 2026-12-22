@@ -2055,7 +2055,14 @@ function szfStatisticsRecords(){
   }
  }
  const eligible=[...pairs.values()].filter(p=>p.played>=3);
- add('🤝 En başarılı ikili','%',eligible.map(p=>({name:p.name,value:100*p.wins/p.played,dates:p.dates})));
+ if(eligible.length){
+  const draws=p=>p.outcomes.filter(o=>o.result==='B').length;
+  const compareSuccess=(a,b)=>b.wins*a.played-a.wins*b.played||draws(b)*a.played-draws(a)*b.played;
+  const best=[...eligible].sort(compareSuccess)[0];
+  add('🤝 En başarılı ikili','%',eligible.filter(p=>compareSuccess(p,best)===0).map(p=>({name:p.name,value:100*best.wins/best.played,dates:p.dates})));
+  const successRecord=records.find(r=>r.title==='🤝 En başarılı ikili');
+  if(successRecord)successRecord.description='Galibiyet oranı eşitse beraberlik oranı daha yüksek olan ikili öndedir.';
+ }
  if(eligible.length){
   const min=Math.min(...eligible.map(p=>100*p.wins/p.played));
   const worst=eligible.filter(p=>Math.abs(100*p.wins/p.played-min)<0.000001).map(p=>({name:p.name,value:min,dates:p.dates}));

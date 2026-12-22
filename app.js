@@ -1519,8 +1519,12 @@ document.addEventListener('click',async event=>{
  finally{state.busy=false;buttons.forEach(b=>b.disabled=false);}
 });
 
-/* Licensed portraits for the fictional sports-column characters. */
+/* Representative archive portraits for the fictional sports-column characters; source attribution is stored with each image. */
 const szfNewsPortraits={
+ "Abdülkerim Durur":["https://cdn.istiklal.com.tr/news/46787.jpg",null,"İstiklal",null,null,"https://sokgazetesicomtr.teimg.com/crop/1280x720/sokgazetesi-com-tr/uploads/2026/04/abdulkerim-durmaz-bazi-buyuk-agabeylerden-aldigim-bilgiye-gore-galatasaray-buyuk-ihtimalle-alacakmis-h28589-d57a7-1.jpg"],
+ "Rasim Ozan Samsunlu":["https://cdn.img.anlatilaninotesi.com.tr/img/102635/07/1026350725_257%3A0%3A878%3A621_1920x0_80_0_0_708ba474305b7e50d817d78be60369f6.jpg",null,"Anlatılanın Ötesi",null,null,"https://i20.haber7.net/resize/1280x720/haber/haber7/photos/2017/47/rtukten_son_dakika_beyaz_tvye_rasim_ozan_kutahyali_yuzunden_ceza_1511525954_9276.jpg"],
+ "Güntekin Ret":["https://i.gazeteoku.com/storage/files/images/2023/09/04/guntekinonay-vfV8.png",null,"Gazete Oku",null,null,"https://img.medyatava.com.tr/rcman/Cw1280h720q95gc/storage/old/uploads/news/589284e5-f952-4c73-82e3-504e17cae94c.jpg"],
+ "Mustafa Çullu":["https://img.halktv.com.tr/2/1280/720/storage/old/d/news/519455.jpg",null,"Halk TV",null,null,"https://iysr.tmgrup.com.tr/2025/02/18/eski-mhk-baskani-mustafa-culcudan-hakem-yorumu-o-zaman-hepsi-yabanci-olsun-1739894127494.jpg"],
  "Erman Torpiloğlu":["https://sozcu01.sozcucdn.com/sozcu/production/uploads/images/2024/12/ermantoroglujpg-TXFuuAzp8k2JCRK4v2dE_A.jpg?h=436&mode=crop&scale=both&w=776",null,"Sözcü",null,null,"https://cdn.karar.com/news/1710225.jpg"],
  "Şansal Küçüka":["https://media04.ligtv.com.tr/img/gallery/2017118_sansal_buyuka_ile_dobra_dobra/sansal_buyuka_9d940_800.jpg",null,"beIN SPORTS",null,null,"https://sozcu01.sozcucdn.com/sozcu/production/uploads/images/2026/2/sansal1jpg-hfRPqsPA-UWtDLvE_kK-vA.jpg?h=900&mode=crop&scale=both&w=900"],
  "Mehmet Demirgöl":["https://cdn.socratesdergi.com/ffd4688e-32ae-4d8b-955e-dd1204742234/MD.png?fit=max&q=75&w=384",null,"Socrates",null,null,"https://img.halktv.com.tr/2/820/461/storage/old/d/news/184846.jpg"],

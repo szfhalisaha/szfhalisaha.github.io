@@ -1539,10 +1539,23 @@ const szfNewsPortraits={
  "Sinan Yengin":["https://beethoven-cdn.yirmidorthaber.com/Documents/yirmidorthaber/images/2026/02/16/snan2-160220265c96f384.jpg",null,"24 TV",null,null,"https://img.tv100.com/rcman/Cw1280h720q95gc/storage/files/images/2024/04/21/glkazytw4aamxhp-geq6_cover.jpg"],
  'Rıdvan Dilim':['https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/R%C4%B1dvan_Dilmen.jpg/250px-R%C4%B1dvan_Dilmen.jpg','Rıdvan_Dilmen.jpg','LuCKY','CC0','https://creativecommons.org/publicdomain/zero/1.0/'],
  'Sergen Alçın':['https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Sergen_Yalcin.jpg/330px-Sergen_Yalcin.jpg','Sergen_Yalcin.jpg','Klasspor TV','CC BY 3.0','https://creativecommons.org/licenses/by/3.0/'],
- 'Nihat Çaycı':['https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/AUT_vs._TUR_2016-03-29_%28186%29.jpg/330px-AUT_vs._TUR_2016-03-29_%28186%29.jpg','AUT_vs._TUR_2016-03-29_(186).jpg','Steindy / Wikimedia Austria desteği','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/']
+ 'Nihat Çaycı':['https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/AUT_vs._TUR_2016-03-29_%28186%29.jpg/330px-AUT_vs._TUR_2016-03-29_%28186%29.jpg','AUT_vs._TUR_2016-03-29_(186).jpg','Steindy / Wikimedia Austria desteği','CC BY-SA 3.0','https://creativecommons.org/licenses/by-sa/3.0/'],
+ "Batuhan Akdeniz":["https://gsgazetecom.teimg.com/crop/1280x720/gsgazete-com/uploads/2024/09/batuhansma.jpg",null,"Galatasaray Gazetesi",null,null],
+ "Ahmet Çakmaz":["https://img.haberet.com/rcman/Cw1280h720q95gc/storage/files/images/2025/02/28/unlu-yorumcu-ahmet-cakar-sampiyon-olacak-takimi-acikladi-y52t.jpg",null,"Haberet",null,null],
+ "Serdar Ali Çekirdekler":["https://img.aydinlik.com.tr/rcman/Cw1280h720q95gc/storage/files/images/2025/08/18/serdar-ali-celiklerden-ikinci-haftada-ilginc-cikis-lig-bitti-nwuz.png",null,"Aydınlık",null,null],
+ "Uğur Karayollukçu":["https://gsgazetecom.teimg.com/crop/1280x720/gsgazete-com/uploads/2025/01/karakulsaleosk.jpg",null,"Galatasaray Gazetesi",null,null],
+ "Uğur Menemen":["https://i.gazeteduvar.com.tr/2/1280/720/storage/files/images/2021/04/01/ugur-meleke-PuvM_cover.jpg",null,"Gazete Duvar",null,null],
+ "Ömer Üfürdül":["https://www.90min.tr/uploads/images/202512/image_870x_6953b03baef90.webp",null,"90min.tr",null,null],
+ "Ali Gece":["https://ortacizgi.com/images/news/ali-eceden-fenerbahce-besiktas-derbisi-sonrasi-kritik-degerlendirmeler.png",null,"Orta Çizgi",null,null],
+ "Emre Özkan":["https://img.piri.net/mnresize/900/-/resim/imagecrop/2021/08/09/09/36/resized_c751e-230f5831ekzin4bxyaisgc7.jpg",null,"GZT",null,null],
+ "Serhat Sakın":["https://img.aydinlik.com.tr/rcman/Cw1280h720q95gc/storage/files/images/2025/10/23/serhat-akin-o-isme-dikkat-cekti-bende-soru-isareti-var-her-an-patlak-verecek-gibi-wrya.jpg",null,"Aydınlık",null,null],
+ "Emre Dar":["https://www.eaglemedia.com.tr/cropImages/1280x/uploads/haberler/2026/02/lhY8-emre-boldan-hyeongyu-oh-yorumu.jpg",null,"Eagle Media",null,null],
+ "Ilgaz Pınar":["https://www.habersarikirmizi.com/images/haberler/2025/04/ilgaz_cinar_galatasaray_in_aradigi_oyuncu_super_h26338_b07c7.jpg",null,"Haber Sarı Kırmızı",null,null],
+ "Bünyamin Tozar":["https://www.kocaeligazetesi.com.tr/sites/77/uploads/2023/12/12/bunyamin-gezer.jpg",null,"Kocaeli Gazetesi",null,null]
 };
 function szfDecorateNewsWriters(paper){
  if(!paper)return;
+ const credits=document.createElement('details');credits.className='szf-news-portrait-sources';credits.hidden=true;const creditsTitle=document.createElement('summary');creditsTitle.textContent='Fotoğraf ve lisans bilgileri';credits.appendChild(creditsTitle);paper.after(credits);
  const normalize=s=>String(s).trim().toLocaleUpperCase('tr-TR');
  const aliases={'Uğur Karakollukçu':'Uğur Karayollukçu','Batuhan Karabeniz':'Batuhan Akdeniz','Batuhan Karadeniz':'Batuhan Akdeniz','Rıdvan Dilmen':'Rıdvan Dilim','Nihat Kahveci':'Nihat Çaycı','Sinan Engin':'Sinan Yengin','Sergen Yalçın':'Sergen Alçın','Ahmet Çakar':'Ahmet Çakmaz','Bünyamin Gezer':'Bünyamin Tozar','Serhat Akın':'Serhat Sakın','Ümit Özat':'Ümit Uzat'};
  const known=[...szfSportsWriters,...szfRefereeWriters,...Object.keys(aliases)].sort((a,b)=>b.length-a.length);
@@ -1566,17 +1579,17 @@ function szfDecorateNewsWriters(paper){
   if(next?.matches('p')){next.classList.add('szf-news-writer-comment');content.appendChild(next);}
   if(photo){
    const img=document.createElement('img');img.crossOrigin='anonymous';img.alt=name+' için kullanılan temsili arşiv fotoğrafı';img.width=84;img.height=104;img.decoding='async';
-   const credit=document.createElement('small');credit.className='szf-news-photo-credit';credit.hidden=true;
+   const credit=document.createElement('small');credit.className='szf-news-photo-credit';credit.hidden=true;credit.append(name+' — ');
    const source=document.createElement('a');source.href=photo[1]?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(photo[1]):photo[0];source.target='_blank';source.rel='noopener noreferrer';source.textContent=photo[2];
    credit.append(source);
    if(photo[3]&&photo[4]){const license=document.createElement('a');license.href=photo[4];license.target='_blank';license.rel='noopener noreferrer';license.textContent=photo[3];credit.append(' · ',license,' · Boyutlandırılmış');}
-   img.addEventListener('load',()=>{visual.classList.add('has-photo');if(photo[3]&&photo[4])credit.hidden=false;});
+   img.addEventListener('load',()=>{visual.classList.add('has-photo');credit.hidden=false;credits.hidden=false;});
    img.addEventListener('error',()=>{
     if(!img.dataset.directRetry){img.dataset.directRetry='1';img.removeAttribute('crossorigin');img.src=photo[0];return;}
     if(photo[5]&&!img.dataset.backupRetry){img.dataset.backupRetry='1';source.href=photo[5];img.src=photo[5];return;}
     visual.classList.remove('has-photo');img.remove();credit.remove();
    });
-   visual.appendChild(img);content.appendChild(credit);img.src=photo[0];
+   visual.appendChild(img);credits.appendChild(credit);img.src=photo[0];
   }
   el.replaceWith(card);card.append(visual,content);
  }

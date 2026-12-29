@@ -1439,7 +1439,21 @@ async function szfCaptureNewspaperPNG(source,filename){
    const p=makePage(from,to,index,99);host.replaceChildren(p);return p.offsetHeight;
   };
   const ranges=[];
-  if(blocks.length<2){ranges.push([0,blocks.length]);}
+  // Dedicated opinion page: keep the three sports writers and referee
+  // together, and balance the preceding editorial sections over two pages.
+  const writerStart=blocks.findIndex(el=>/KÖŞE YAZARLARI/u.test((el.querySelector('.szf-news-group-title,.szf-news-section-band')?.textContent||'').toLocaleUpperCase('tr-TR')));
+  const writerCount=writerStart<0?0:blocks.slice(writerStart).filter(el=>el.classList.contains('szf-news-saved-writer')||el.classList.contains('szf-news-writer-card')||el.querySelector('.szf-news-writer-card')).length;
+  if(writerStart>1&&writerCount===4&&canBreak(writerStart)&&measure(writerStart,blocks.length,2)<=maxPageHeight){
+   let bestOpinionSplit=null;
+   for(let i=1;i<writerStart;i++){
+    if(!canBreak(i))continue;
+    const h1=measure(0,i,0),h2=measure(i,writerStart,1);
+    if(h1<=maxPageHeight&&h2<=maxPageHeight&&(!bestOpinionSplit||Math.abs(h1-h2)<bestOpinionSplit.diff))bestOpinionSplit={i,diff:Math.abs(h1-h2)};
+   }
+   if(bestOpinionSplit)ranges.push([0,bestOpinionSplit.i],[bestOpinionSplit.i,writerStart],[writerStart,blocks.length]);
+  }
+  if(ranges.length){/* Dedicated opinion page selected. */}
+  else if(blocks.length<2){ranges.push([0,blocks.length]);}
   else{
    // Prefer two balanced pages when both fit the mobile-readable page budget.
    let best=null;

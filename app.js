@@ -1374,13 +1374,24 @@ async function szfCaptureNewspaperPNG(source,filename){
  const paper=source.cloneNode(true);
  // Cross-origin images without CORS remain visible on the website; use a safe
  // initials fallback for export if their host prevents canvas access.
- paper.querySelectorAll('.szf-news-writer-visual img').forEach(img=>{
+ await Promise.all([...paper.querySelectorAll('.szf-news-writer-visual img')].map(async img=>{
+  if(img.dataset.localPortrait){
+   // Embed the same-origin file so both capture engines can render it offline.
+   try{
+    const response=await fetch(img.src,{signal:AbortSignal.timeout?AbortSignal.timeout(6000):undefined});
+    if(!response.ok)throw new Error('Portrait unavailable');
+    const blob=await response.blob();
+    const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+    img.removeAttribute('crossorigin');img.src=data;
+   }catch(err){console.warn('SZF portrait embedding:',err);}
+   img.parentElement.classList.add('has-photo');
+   return;
+  }
   if(img.dataset.directRetry||!img.complete||!img.naturalWidth){
-   const visual=img.parentElement;visual.classList.remove('has-photo');
-   visual.closest('.szf-news-writer-card')?.querySelector('.szf-news-photo-credit')?.remove();
+   img.parentElement.classList.remove('has-photo');
    img.remove();
   }
- });
+ }));
  Object.assign(paper.style,{width:'760px',maxWidth:'none',minWidth:'0',height:'auto',maxHeight:'none',margin:'0',padding:'24px',boxSizing:'border-box',boxShadow:'none',overflow:'visible',background:'#faf7ef',webkitTextSizeAdjust:'100%',textSizeAdjust:'100%'});
  const styleAll=(selector,style)=>paper.querySelectorAll(selector).forEach(el=>Object.assign(el.style,style));
  styleAll('.szf-news-masthead',{fontSize:'54px'});
@@ -1482,6 +1493,9 @@ async function szfCaptureNewspaperPNG(source,filename){
   try{
    for(const [i,[from,to]] of ranges.entries()){
     const page=makePage(from,to,i,ranges.length);host.replaceChildren(page);
+    const portraits=[...page.querySelectorAll('.szf-news-writer-visual img')];
+    await Promise.race([Promise.allSettled(portraits.map(img=>typeof img.decode==='function'?img.decode():Promise.resolve())),new Promise(resolve=>setTimeout(resolve,5000))]);
+    for(const img of portraits){if(img.complete&&img.naturalWidth){img.parentElement.classList.add('has-photo');}else{img.parentElement.classList.remove('has-photo');img.remove();}}
     results.push(await szfCaptureSharePNG(page,filename.replace(/\.png$/i,'')+'-'+(i+1)+'.png','#faf7ef'));
    }
    return results;
@@ -1567,6 +1581,7 @@ const szfNewsPortraits={
  "Ilgaz Pınar":["https://www.habersarikirmizi.com/images/haberler/2025/04/ilgaz_cinar_galatasaray_in_aradigi_oyuncu_super_h26338_b07c7.jpg",null,"Haber Sarı Kırmızı",null,null],
  "Bünyamin Tozar":["https://www.kocaeligazetesi.com.tr/sites/77/uploads/2023/12/12/bunyamin-gezer.jpg",null,"Kocaeli Gazetesi",null,null]
 };
+const szfLocalNewsPortraits={"Sergen Alçın":"./news-portraits/18.jpg","Ahmet Çakmaz":"./news-portraits/21.jpg","Rıdvan Dilim":"./news-portraits/17.jpg","Batuhan Akdeniz":"./news-portraits/20.jpg","Güntekin Ret":"./news-portraits/03.jpg","Rasim Ozan Samsunlu":"./news-portraits/02.jpg","Abdülkerim Durur":"./news-portraits/01.jpg","Mehmet Demirgöl":"./news-portraits/07.jpg","Kaya Anahtarcıoğlu":"./news-portraits/08.jpg","Yağız Şampuancıoğlu":"./news-portraits/10.jpg","Erman Torpiloğlu":"./news-portraits/05.jpg","Mustafa Çullu":"./news-portraits/04.jpg","Levent Düzemen":"./news-portraits/09.jpg","Şansal Küçüka":"./news-portraits/06.jpg","Ümit Uzat":"./news-portraits/14.jpg","Sinan Yengin":"./news-portraits/16.jpg","Bülent Kaldırım":"./news-portraits/15.jpg","Cem Düzdar":"./news-portraits/13.jpg","Serdar Ali Çekirdekler":"./news-portraits/22.jpg","Nihat Çaycı":"./news-portraits/19.jpg","Uğur Karayollukçu":"./news-portraits/23.jpg","Ömer Üfürdül":"./news-portraits/25.jpg","Uğur Menemen":"./news-portraits/24.jpg","Emre Özkan":"./news-portraits/27.jpg","Ali Gece":"./news-portraits/26.jpg","Emre Dar":"./news-portraits/29.jpg","Bünyamin Tozar":"./news-portraits/31.jpg","Serhat Sakın":"./news-portraits/28.jpg"};
 function szfDecorateNewsWriters(paper){
  if(!paper)return;
  const credits=document.createElement('details');credits.className='szf-news-portrait-sources';credits.hidden=true;const creditsTitle=document.createElement('summary');creditsTitle.textContent='Fotoğraf ve lisans bilgileri';credits.appendChild(creditsTitle);paper.after(credits);
@@ -1599,11 +1614,12 @@ function szfDecorateNewsWriters(paper){
    if(photo[3]&&photo[4]){const license=document.createElement('a');license.href=photo[4];license.target='_blank';license.rel='noopener noreferrer';license.textContent=photo[3];credit.append(' · ',license,' · Boyutlandırılmış');}
    img.addEventListener('load',()=>{visual.classList.add('has-photo');credit.hidden=false;credits.hidden=false;});
    img.addEventListener('error',()=>{
+    if(img.dataset.localPortrait){delete img.dataset.localPortrait;img.src=photo[0];return;}
     if(!img.dataset.directRetry){img.dataset.directRetry='1';img.removeAttribute('crossorigin');img.src=photo[0];return;}
     if(photo[5]&&!img.dataset.backupRetry){img.dataset.backupRetry='1';source.href=photo[5];img.src=photo[5];return;}
     visual.classList.remove('has-photo');img.remove();credit.remove();
    });
-   visual.appendChild(img);credits.appendChild(credit);img.src=photo[0];
+   visual.appendChild(img);credits.appendChild(credit);const local=szfLocalNewsPortraits[canonical];if(local)img.dataset.localPortrait='1';img.src=local||photo[0];
   }
   el.replaceWith(card);card.append(visual,content);
  }

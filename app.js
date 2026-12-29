@@ -1370,7 +1370,7 @@ function szfDownloadPNG(result){
 // Capture only the paper, never the surrounding app or buttons.
 async function szfCaptureNewspaperPNG(source,filename){
  const host=document.createElement('div');
- Object.assign(host.style,{position:'fixed',left:'-20000px',top:'0',width:'480px',height:'auto',overflow:'visible',pointerEvents:'none'});
+ Object.assign(host.style,{position:'fixed',left:'-20000px',top:'0',width:'760px',height:'auto',overflow:'visible',pointerEvents:'none'});
  const paper=source.cloneNode(true);
  // Cross-origin images without CORS remain visible on the website; use a safe
  // initials fallback for export if their host prevents canvas access.
@@ -1381,7 +1381,7 @@ async function szfCaptureNewspaperPNG(source,filename){
    img.remove();
   }
  });
- Object.assign(paper.style,{width:'480px',maxWidth:'none',minWidth:'0',height:'auto',maxHeight:'none',margin:'0',padding:'18px',boxSizing:'border-box',boxShadow:'none',overflow:'visible',background:'#faf7ef',webkitTextSizeAdjust:'100%',textSizeAdjust:'100%'});
+ Object.assign(paper.style,{width:'760px',maxWidth:'none',minWidth:'0',height:'auto',maxHeight:'none',margin:'0',padding:'24px',boxSizing:'border-box',boxShadow:'none',overflow:'visible',background:'#faf7ef',webkitTextSizeAdjust:'100%',textSizeAdjust:'100%'});
  const styleAll=(selector,style)=>paper.querySelectorAll(selector).forEach(el=>Object.assign(el.style,style));
  styleAll('.szf-news-masthead',{fontSize:'54px'});
  styleAll('.szf-news-topline',{fontSize:'12px'});
@@ -1434,7 +1434,7 @@ async function szfCaptureNewspaperPNG(source,filename){
    return page;
   };
   const canBreak=i=>i>0&&i<blocks.length&&!blocks[i-1].classList.contains('szf-news-score')&&!blocks[i].classList.contains('szf-news-caption')&&!(blocks[i-1].querySelector('.szf-news-group-title,.szf-news-section-band')&&blocks[i-1].children.length===1);
-  const maxPageHeight=1000; // 480 × 1000 × 5² = 12M pixels; short pages stay legible on a phone.
+  const maxPageHeight=2300; // Wider, longer pages: about 14.2M pixels at 2160px minimum output width.
   const measure=(from,to,index)=>{
    const p=makePage(from,to,index,99);host.replaceChildren(p);return p.offsetHeight;
   };

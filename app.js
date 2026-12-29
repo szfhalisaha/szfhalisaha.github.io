@@ -7,6 +7,62 @@ let openMatchRosters=new Set(), manualRed=new Set(), leagueMatches=[], leagueWal
 let extras={guests:[],waitlist:[],events:[],mvp:[]}, extraReady=true;
 let szfGoalkeepers=[];
 let mvpStates={}, mvpEnabled=false;
+
+let szfWeeklyAwardStates={};
+const szfAwardsStart=Date.parse('2026-12-29T00:00:00+03:00');
+const szfAwardCategories=[['goal','⚽ Haftanın Golü'],['assist','🎯 Haftanın Asisti']];
+function szfAwardEvents(m,category){
+ const all=extras.events.filter(e=>String(e.match_id)===String(m.id)).sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.id).localeCompare(String(b.id)));
+ const guests=extras.guests.filter(g=>String(g.match_id)===String(m.id));
+ const guestFor=e=>guests.find(g=>String(g.id)===String(e.guest_id));
+ const personId=e=>e.player_id||linkedPlayerId(guestFor(e))||e.guest_id;
+ const name=e=>{const g=guestFor(e);return formatPersonName(currentCards().find(c=>String(c.id)===String(personId(e)))?.display_name||(g?guestDisplayName(g):'Oyuncu'));};
+ const goals=all.filter(e=>e.kind==='goal'||e.kind==='own_goal');
+ const group=all.filter(e=>e.kind===category);
+ return group.map(e=>{
+  const target=category==='assist'?goals.find(g=>String(g.id)===String(e.goal_event_id)):e;
+  const num=group.filter(x=>String(personId(x))===String(personId(e))).indexOf(e)+1;
+  const repeats=group.filter(x=>String(personId(x))===String(personId(e))).length;
+  const goalNumber=target?goals.indexOf(target)+1:0;
+  const linkedAssist=category==='goal'?all.find(a=>a.kind==='assist'&&String(a.goal_event_id)===String(e.id)):null;
+  const label=name(e)+(repeats>1?' · '+num+'. '+(category==='goal'?'gol':'asist'):'')+(category==='assist'&&target?' → '+name(target):linkedAssist?' · Asist: '+name(linkedAssist):'')+(goalNumber?' · Gol kaydı #'+goalNumber:'');
+  return {id:String(e.id),label,self:String(personId(e))===String(user?.id)};
+ });
+}
+function szfWeeklyAwardsMarkup(m,home=false){
+ const st=szfWeeklyAwardStates[String(m.id)];if(!st?.enabled||(!st.open&&!st.finished))return '';
+ if(home&&st.finished&&Date.now()>=new Date(st.deadline).getTime()+86400000)return '';
+ return szfAwardCategories.map(([kind,title])=>{
+  const v=st[kind]||{},candidates=szfAwardEvents(m,kind),choices=candidates.filter(e=>!e.self);
+  let body='';
+  if(st.finished){
+   const winners=(v.winners||[]).map(id=>candidates.find(e=>e.id===String(id))).filter(Boolean);
+   body=winners.length?'<p><strong>'+(winners.length>1?'Ortak kazananlar: ':'🏅 ')+winners.map(w=>esc(w.label)).join(' · ')+'</strong></p>':'<p class="soft">'+(candidates.length?'Oy kullanılmadı.':'Kayıtlı aday yok.')+'</p>';
+  }else{
+   const count='<p class="soft">Kullanılan oy: <strong>'+Number(v.vote_count||0)+'/'+Number(st.eligible_count||0)+'</strong> · Oy dağılımı gizli.</p>';
+   body=count+(v.voted?'<p><strong>✓ Oyun kaydedildi.</strong></p>':!st.eligible?'<p class="soft">Yalnızca maçın katılımcıları oy verebilir.</p>':!choices.length?'<p class="soft">'+(candidates.length?'Kendi pozisyonuna oy veremezsin.':'Henüz kayıtlı aday yok.')+'</p>':'<div class="szf-mvp-options">'+choices.map(e=>'<label class="szf-mvp-option"><input type="radio" name="award-'+attrs(kind)+'-'+attrs(m.id)+'" value="'+attrs(e.id)+'"><span>'+esc(e.label)+'</span></label>').join('')+'</div><button class="btn lime" data-weekly-award="'+attrs(kind)+'" data-award-match="'+attrs(m.id)+'">Oyumu Onayla</button>');
+  }
+  return '<section class="'+(home?'szf-home-mvp':'szf-mvp-panel')+'" data-award-panel><'+(home?'h2':'h4')+'>'+title+'</'+(home?'h2':'h4')+'>'+(home?'<p>'+esc(matchDateText(m.match_date))+'</p>':'')+body+'</section>';
+ }).join('');
+}
+async function szfLoadWeeklyAwardStates(matches){
+ const eligible=matches.filter(m=>new Date(m.match_date).getTime()>=szfAwardsStart);
+ const fetched=await Promise.all(eligible.map(m=>db.rpc('szf_weekly_awards_state_v480',{p_match:m.id})));
+ for(let i=0;i<eligible.length;i++){const r=fetched[i];if(!r.error)szfWeeklyAwardStates[String(eligible[i].id)]=r.data||{};else console.warn('Haftanın ödülleri',r.error);}
+}
+async function szfVoteWeeklyAward(button){
+ const kind=button.dataset.weeklyAward,match=button.dataset.awardMatch;
+ const chosen=button.closest('[data-award-panel]')?.querySelector('input[type="radio"]:checked')?.value;
+ if(!chosen)return toast('Bir pozisyon seç.',true);
+ if(!confirm('Oyun kaydedilsin mi?'))return;
+ button.disabled=true;
+ try{
+  const {error}=await db.rpc('szf_weekly_awards_cast_v480',{p_match:match,p_category:kind,p_event:chosen});
+  if(error)return toast('Oy kaydedilemedi: '+formatError(error),true);
+  await loadLeagueData();render();toast('Oyun kaydedildi.');
+ }finally{button.disabled=false;}
+}
+
 let guestOverallRatings={}; // Geçici, sadece takım dengesi için; FC değerlendirmesi değildir.
 let guestMatchRatings={}; // Misafirlerin maç bazlı denge puanı; isim değişikliğinde korunur.
 let teamRatingOverrides={}; // Yönetici tarafından, yalnızca takım dengesi için girilen geçici puanlar.
@@ -402,7 +458,7 @@ async function szfRefreshFinishedMvp(){
  szfMvpDeadlineRefreshBusy=true;szfMvpDeadlineRefreshNext=Date.now()+5000;
  try{
  let changed=false;
- for(const id of ids){const {data,error}=await db.rpc('szf_mvp_state_v130',{p_match:id});if(!error&&data?.finished){mvpStates[id]=data;changed=true;}}
+ for(const id of ids){const {data,error}=await db.rpc('szf_mvp_state_v130',{p_match:id});if(!error&&data?.finished){mvpStates[id]=data;await szfLoadWeeklyAwardStates(leagueMatches.filter(m=>String(m.id)===String(id)));changed=true;}}
  if(changed&&(view==='home'||view==='matches'))render();
  }catch(e){console.warn('MVP kapanışı',e)}finally{szfMvpDeadlineRefreshBusy=false;}
 }
@@ -1902,6 +1958,7 @@ function renderHome(){
   const opts=[...people.map(x=>({key:'p:'+x.player_id,name:currentCards().find(p=>String(p.id)===String(x.player_id))?.display_name||'Oyuncu'})),...guests.filter(g=>!g.linked_user_id||!people.some(p=>String(p.player_id)===String(g.linked_user_id))).map(g=>({key:'g:'+g.id,name:guestDisplayName(g)}))].filter(x=>x.key!=='p:'+user?.id&&!guests.some(g=>x.key==='g:'+g.id&&String(g.linked_user_id)===String(user?.id)));
   return `<section class="szf-home-mvp"><h2>🏆 Maçın Adamını Seç</h2><p>${esc(m.title||'Haftalık Maç')} · ${esc(matchDateText(m.match_date))} · Adayların oy dağılımı gizlidir.</p>${szfMvpCountdownMarkup(v.deadline,m.id)}<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:8px 0;border:1px solid currentColor;border-radius:10px"><span>Kullanılan oy sayısı</span><strong data-mvp-live-count="${attrs(m.id)}" aria-live="polite">${Number(v.vote_count||0)}/${v.eligible_count??14}</strong></div>${szfMvpPendingMarkup(v,m.id)}<p class="szf-v200-mvp-prize"><span>✦ MVP ÖDÜLÜ</span> Oylama sona erdiğinde Maçın Adamı seçilen oyuncunun tüm özelliklerine <b>+1 güç bonusu</b> eklenir (sonraki 5 oynanan maç boyunca geçerli, toplam en fazla +3).</p>${v.voted?'<strong>Oyun kaydedildi.</strong>':(v.eligible||localEligible)?`<div class="szf-mvp-options">${opts.map(x=>`<label class="szf-mvp-option"><input type="radio" name="mvp-${attrs(m.id)}" value="${attrs(x.key)}"><span>${esc(formatPersonName(x.name))}</span></label>`).join('')}</div><button class="btn lime" data-mvp="${attrs(m.id)}">Oyumu Onayla</button>`:'<p class="soft">Yalnızca maçın katılımcıları oy verebilir.</p>'}</section>`;
  }).join('')}
+ ${leagueMatches.map(m=>szfWeeklyAwardsMarkup(m,true)).join('')}
  ${szfLatestNewspaperHome()}
  
  <h2 class="home-shortcuts-title">Hızlı erişim</h2><div class="home-shortcuts"><button data-home-nav="players">◈ <strong>Oyuncu Kartları</strong><span>Tüm oyuncuları gör</span></button><button data-home-nav="matches">⚽ <strong>Maçlar</strong><span>Katıl veya oyuncu ekle</span></button><button data-home-nav="ranking">▥ <strong>Sıralama</strong><span>Oyuncu puanlarını incele</span></button></div>
@@ -3042,7 +3099,7 @@ function matchBlock(m){
   };
   return '<div class="szf-v191-goal-columns"><section class="szf-v191-goal-red"><h5>🔴 KIRMIZI · '+events.filter(g=>g.kind==='goal'&&playerSide(g)==='red'||g.kind==='own_goal'&&playerSide(g)==='white').length+' GOL</h5>'+rows('red')+'</section><section class="szf-v191-goal-white"><h5>⚪ BEYAZ · '+events.filter(g=>g.kind==='goal'&&playerSide(g)==='white'||g.kind==='own_goal'&&playerSide(g)==='red').length+' GOL</h5>'+rows('white')+'</section></div>';
  };
- const detailHTML=`<div class="szf-extra-details">${teamsReady?'':`<h4>👥 Takım Kadroları</h4><div class="team-cols szf-saved-rosters">${['red','white'].map(color=>{const arr=[...people.filter(x=>x.team_color===color).map(x=>({name:currentCards().find(c=>String(c.id)===String(x.player_id))?.display_name||'Oyuncu',pos:currentCards().find(c=>String(c.id)===String(x.player_id))?.position||'—'})),...guests.filter(x=>x.team_color===color).map(x=>({name:guestDisplayName(x),pos:linkedCard(x)?.position||x.position||'—'}))];return `<div class="team-result"><h3>${color==='red'?'🔴 Kırmızı takım':'⚪ Beyaz takım'} (${arr.length}/7)</h3><ol>${arr.map(p=>`<li><b>${esc(p.pos)}</b> · ${esc(formatPersonName(p.name))}</li>`).join('')||'<li>Henüz oyuncu atanmadı.</li>'}</ol></div>`}).join('')}</div>`}<h4>Maç Sonucu</h4>${adminInfo&&m.status!=='completed'?`<p class="soft">Skoru kaydettiğinde maç otomatik sonuçlandırılır; gol ve asistleri aynı ekrandan düzenleyebilirsin.</p>`:''}${adminInfo?`<div class="szf-inline-forms"><label>🔴 Kırmızı <input type="number" min="0" max="99" id="score-red-${attrs(m.id)}" value="${m.red_score??''}" placeholder="Gol"></label><label>⚪ Beyaz <input type="number" min="0" max="99" id="score-white-${attrs(m.id)}" value="${m.white_score??''}" placeholder="Gol"></label><label>İlk yarı 🔴 <input type="number" min="0" max="99" id="half-red-${attrs(m.id)}" value="${m.half_red_score??''}" placeholder="Gol"></label><label>İlk yarı ⚪ <input type="number" min="0" max="99" id="half-white-${attrs(m.id)}" value="${m.half_white_score??''}" placeholder="Gol"></label><label>Penaltı <select id="penalty-${attrs(m.id)}"><option value="">Bilinmiyor</option><option value="yes" ${m.penalty_occurred===true?'selected':''}>Oldu</option><option value="no" ${m.penalty_occurred===false?'selected':''}>Olmadı</option></select></label>${[['first-goal','İlk golü atan takım',m.first_goal_team],['last-goal','Son golü atan takım',m.last_goal_team]].map(([k,l,v])=>`<label>${l}<select id="${k}-${attrs(m.id)}"><option value="">Bilinmiyor / Gol yok</option><option value="red" ${v==='red'?'selected':''}>Kırmızı</option><option value="white" ${v==='white'?'selected':''}>Beyaz</option></select></label>`).join('')}<label>Kendi kalesine gol <select id="own-goal-${attrs(m.id)}"><option value="">Bilinmiyor</option><option value="yes" ${m.own_goal_occurred===true?'selected':''}>Oldu</option><option value="no" ${m.own_goal_occurred===false?'selected':''}>Olmadı</option></select></label><button class="btn small lime" data-save-score="${attrs(m.id)}">Sonucu Kaydet</button></div>`:`<p>🔴 ${m.red_score??'—'} – ${m.white_score??'—'} ⚪</p>`}<h4>Gol ve asistler</h4>${szfTeamGoalEditor()}${adminInfo?`<div class="szf-inline-forms"><select id="event-person-${attrs(m.id)}"><option value="">Oyuncu seç</option>${eventPersonOptions}</select><select id="event-kind-${attrs(m.id)}"><option value="goal">Gol</option><option value="own_goal">Kendi Kalesine Gol (KK)</option></select><select id="event-assist-${attrs(m.id)}"><option value="">Asist yok</option>${eventPersonOptions}</select><button class="btn small lime" data-add-event="${attrs(m.id)}">Golü kaydet</button></div>`:''}${mvpMarkup}</div>`;
+ const detailHTML=`<div class="szf-extra-details">${teamsReady?'':`<h4>👥 Takım Kadroları</h4><div class="team-cols szf-saved-rosters">${['red','white'].map(color=>{const arr=[...people.filter(x=>x.team_color===color).map(x=>({name:currentCards().find(c=>String(c.id)===String(x.player_id))?.display_name||'Oyuncu',pos:currentCards().find(c=>String(c.id)===String(x.player_id))?.position||'—'})),...guests.filter(x=>x.team_color===color).map(x=>({name:guestDisplayName(x),pos:linkedCard(x)?.position||x.position||'—'}))];return `<div class="team-result"><h3>${color==='red'?'🔴 Kırmızı takım':'⚪ Beyaz takım'} (${arr.length}/7)</h3><ol>${arr.map(p=>`<li><b>${esc(p.pos)}</b> · ${esc(formatPersonName(p.name))}</li>`).join('')||'<li>Henüz oyuncu atanmadı.</li>'}</ol></div>`}).join('')}</div>`}<h4>Maç Sonucu</h4>${adminInfo&&m.status!=='completed'?`<p class="soft">Skoru kaydettiğinde maç otomatik sonuçlandırılır; gol ve asistleri aynı ekrandan düzenleyebilirsin.</p>`:''}${adminInfo?`<div class="szf-inline-forms"><label>🔴 Kırmızı <input type="number" min="0" max="99" id="score-red-${attrs(m.id)}" value="${m.red_score??''}" placeholder="Gol"></label><label>⚪ Beyaz <input type="number" min="0" max="99" id="score-white-${attrs(m.id)}" value="${m.white_score??''}" placeholder="Gol"></label><label>İlk yarı 🔴 <input type="number" min="0" max="99" id="half-red-${attrs(m.id)}" value="${m.half_red_score??''}" placeholder="Gol"></label><label>İlk yarı ⚪ <input type="number" min="0" max="99" id="half-white-${attrs(m.id)}" value="${m.half_white_score??''}" placeholder="Gol"></label><label>Penaltı <select id="penalty-${attrs(m.id)}"><option value="">Bilinmiyor</option><option value="yes" ${m.penalty_occurred===true?'selected':''}>Oldu</option><option value="no" ${m.penalty_occurred===false?'selected':''}>Olmadı</option></select></label>${[['first-goal','İlk golü atan takım',m.first_goal_team],['last-goal','Son golü atan takım',m.last_goal_team]].map(([k,l,v])=>`<label>${l}<select id="${k}-${attrs(m.id)}"><option value="">Bilinmiyor / Gol yok</option><option value="red" ${v==='red'?'selected':''}>Kırmızı</option><option value="white" ${v==='white'?'selected':''}>Beyaz</option></select></label>`).join('')}<label>Kendi kalesine gol <select id="own-goal-${attrs(m.id)}"><option value="">Bilinmiyor</option><option value="yes" ${m.own_goal_occurred===true?'selected':''}>Oldu</option><option value="no" ${m.own_goal_occurred===false?'selected':''}>Olmadı</option></select></label><button class="btn small lime" data-save-score="${attrs(m.id)}">Sonucu Kaydet</button></div>`:`<p>🔴 ${m.red_score??'—'} – ${m.white_score??'—'} ⚪</p>`}<h4>Gol ve asistler</h4>${szfTeamGoalEditor()}${adminInfo?`<div class="szf-inline-forms"><select id="event-person-${attrs(m.id)}"><option value="">Oyuncu seç</option>${eventPersonOptions}</select><select id="event-kind-${attrs(m.id)}"><option value="goal">Gol</option><option value="own_goal">Kendi Kalesine Gol (KK)</option></select><select id="event-assist-${attrs(m.id)}"><option value="">Asist yok</option>${eventPersonOptions}</select><button class="btn small lime" data-add-event="${attrs(m.id)}">Golü kaydet</button></div>`:''}${mvpMarkup}${szfWeeklyAwardsMarkup(m)}</div>`;
  const result=completed?({red:'🔴 Kırmızı takım kazandı',draw:'🤝 Beraberlik',white:'⚪ Beyaz takım kazandı'}[m.result]||'Maç tamamlandı'):'';
  return `<article class="match-new-card ${selectedMatchTab==='history'?'szf-history-compact':''}">${selectedMatchTab==='history'?`<button type="button" class="szf-history-toggle" data-roster="${attrs(m.id)}" aria-label="Maç ayrıntılarını aç veya kapat"><span>${esc(d.day)} ${esc(d.month)} · ${esc(t.title)}</span><strong>🔴 ${m.red_score??'—'} - ${m.white_score??'—'} ⚪</strong><span>Detaylar ▾</span></button>`:''}<div class="match-date-box"><small>${esc(d.weekday)}</small><strong>${esc(d.day)}</strong><span>${esc(d.month)}</span></div>
  <div class="match-new-body"><div class="match-badges"><span class="match-status ${completed?'ended':''}">${completed?'TAMAMLANDI':m.status==='open'?'KAYIT AÇIK':'KAYIT KAPALI'}</span><span>${esc(matchDateText(m.match_date).split(' ').slice(-1)[0])}</span></div>
@@ -4060,6 +4117,7 @@ function bindContent(){
  await loadLeagueData();openMatchRosters.add(id);render();toast('Maç sonucu kaydedildi.');}));
  document.querySelectorAll('[data-add-event]').forEach(el=>el.addEventListener('click',()=>{if(!scoreEntryAllowed(el.dataset.addEvent))return toast('Gol ve asist girişi maç başladıktan 1 saat sonra açılır.',true);addEvent(el.dataset.addEvent)}));
  document.querySelectorAll('[data-mvp]').forEach(el=>el.addEventListener('click',()=>voteMvp(el.dataset.mvp)));
+ document.querySelectorAll('[data-weekly-award]').forEach(el=>el.addEventListener('click',()=>szfVoteWeeklyAward(el)));
  document.querySelectorAll('[data-szf-newspaper]').forEach(el=>el.addEventListener('click',()=>szfOpenNewspaper(el.dataset.szfNewspaper,el.dataset.newsEdition||'post')));
  document.querySelectorAll('[data-share-match]').forEach(el=>el.addEventListener('click',()=>shareMatchCard(el.dataset.shareMatch)));
  document.querySelectorAll('[data-match-scoreboard]').forEach(el=>el.addEventListener('click',()=>shareMatchCard(el.dataset.matchScoreboard)));
@@ -4473,6 +4531,7 @@ async function loadLeagueData(){
  mvpEnabled=true;mvpStates={};
  const matchesForVoting=leagueMatches.filter(m=>new Date(m.match_date).getTime()<=Date.now());
  const states=await Promise.all(matchesForVoting.map(m=>db.rpc('szf_mvp_state_v130',{p_match:m.id})));
+ szfWeeklyAwardStates={};await szfLoadWeeklyAwardStates(matchesForVoting);
  for(let i=0;i<matchesForVoting.length;i++){
    if(states[i].error){mvpEnabled=false;console.warn('Maçın Adamı v130 SQL kurulumu gerekli:',states[i].error);continue;}
    const v=states[i].data||{};
